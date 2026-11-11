@@ -356,7 +356,11 @@
 	 * while its backdrop is still fading, so the board ghosts in through it. KC lets the dim
 	 * finish first, shows the board under the full cover, then opens the curtain.
 	 */
-	const fadePresentationOut = async (options?: { openCurtain?: boolean }) => {
+	const fadePresentationOut = async (options?: {
+		openCurtain?: boolean;
+		/** Upgrade card: 'inQuad' so the cover only reaches full right at the look switch. */
+		coverEasing?: 'outCubic' | 'inQuad';
+	}) => {
 		const openCurtain = options?.openCurtain ?? true;
 		const outMs = bonusScreenAnimMs(GG_INTRO_CARD.contentOutMs);
 		await Promise.all([
@@ -367,6 +371,7 @@
 			type: 'blackScreenCover',
 			alpha: 1,
 			durationMs: GG_INTRO_CARD.dimOutMs,
+			easing: options?.coverEasing,
 		});
 		show = false;
 		playfieldTween.set(1, { duration: 0 });
@@ -426,7 +431,7 @@
 			await fadePresentationIn(e.content.from);
 			await waitForResolve((resolve) => (oncomplete = resolve));
 			oncomplete = () => {};
-			await fadePresentationOut({ openCurtain: false });
+			await fadePresentationOut({ openCurtain: false, coverEasing: 'inQuad' });
 			show = false;
 			content = null;
 			spinsLabel = '';
@@ -482,6 +487,7 @@
 						y={upImageY}
 						displaySize={BONUS_UPGRADE_IMAGE_SIZE}
 						loadedAssets={context.stateApp.loadedAssets}
+						tokens={false}
 					/>
 
 					{#if spinsLabel}

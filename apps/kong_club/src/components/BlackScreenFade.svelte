@@ -3,7 +3,13 @@
 		| { type: 'blackScreenFadeIn' }
 		| { type: 'blackScreenFadeOut' }
 		/** Fade the closed curtain as a whole (GG intro card backdrop dim in / out). */
-		| { type: 'blackScreenCover'; alpha: number; durationMs: number };
+		| {
+				type: 'blackScreenCover';
+				alpha: number;
+				durationMs: number;
+				/** Default 'outCubic' (intro card). The upgrade card's dim-out uses 'inQuad'. */
+				easing?: 'outCubic' | 'inQuad';
+		  };
 </script>
 
 <script lang="ts">
@@ -146,9 +152,12 @@
 	context.eventEmitter.subscribeOnMount({
 		blackScreenFadeIn: close,
 		blackScreenFadeOut: open,
-		blackScreenCover: async ({ alpha, durationMs }) => {
+		blackScreenCover: async ({ alpha, durationMs, easing }) => {
 			if (phase !== 'closed') return;
-			await cover.set(alpha, { duration: bonusScreenAnimMs(durationMs), easing: ggEaseOutCubic });
+			await cover.set(alpha, {
+				duration: bonusScreenAnimMs(durationMs),
+				easing: easing === 'inQuad' ? ggEaseInQuad : ggEaseOutCubic,
+			});
 		},
 	});
 </script>

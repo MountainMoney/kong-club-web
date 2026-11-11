@@ -30,6 +30,19 @@ export const GG_CURTAIN = {
 	emberLight: 0.06,
 } as const;
 
+/**
+ * KC mid-bonus upgrade only (Dale review Nov 11): the curtain never opens out of solid black.
+ * After the look switches under the full cover, the cover eases down to this darkening while
+ * the curtain holds, so the iris opens with the new background darkened (not black) outside
+ * it. Darken only: same opaque curtain colour, partial alpha. Intro and exit are unchanged.
+ */
+export const KC_UPGRADE_IRIS = {
+	/** Curtain alpha outside the iris while it opens (0.6 = GG_TOTAL_WIN.scrim). */
+	outsideDarken: 0.6,
+	/** Full cover -> outsideDarken, easeOutCubic, starts as the curtain hold starts. */
+	darkenMs: 300,
+} as const;
+
 /** GG bonus intro card `Ya` (game.pretty.js 51176-51184). */
 export const GG_INTRO_CARD = {
 	dimInMs: 220,

@@ -6,6 +6,10 @@ export const BLACK_SCREEN_FADE_MS = 520;
 const waitPaintFrame = () =>
 	new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
+export const waitPaintFrames = async (n: number) => {
+	for (let i = 0; i < n; i++) await waitPaintFrame();
+};
+
 export const fadeScreenToBlack = () =>
 	eventEmitter.broadcastAsync({ type: 'blackScreenFadeIn' });
 

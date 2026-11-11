@@ -35,7 +35,8 @@ import {
 import { bonusTierFromModeState, bonusUpgradeContent } from './bonusIntroContent';
 import { prepareBonusEntryUnderBlack } from './bonusIntroPresentation.svelte';
 import { beginFsIntroBlock, endFsIntroBlock } from './gameplayLock.svelte';
-import { playBlackScreenTransition } from './blackScreenTransition';
+import { playBlackScreenTransition, waitPaintFrames } from './blackScreenTransition';
+import { KC_UPGRADE_IRIS } from './ggTransitions';
 import { isBonusUpgradeState, isSpeakBonusState } from './bonusState';
 import { applyFreeSpinCounterState } from './bonusSnapshotRestore';
 import {
@@ -688,6 +689,16 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 						content: bonusUpgradeContent(fromTier, tier, added),
 					});
 					stateGame.sessionBonusTier = tier;
+					// Dale review Nov 11: never open out of solid black. Let the new look paint
+					// under the full cover, then ease the cover down to a darkening while the
+					// curtain holds, so the iris opens with the Hear/Speak background darkened
+					// outside it. Not awaited: it runs under the hold and the start of the open.
+					await waitPaintFrames(2);
+					void eventEmitter.broadcastAsync({
+						type: 'blackScreenCover',
+						alpha: KC_UPGRADE_IRIS.outsideDarken,
+						durationMs: KC_UPGRADE_IRIS.darkenMs,
+					});
 				});
 				await eventEmitter.broadcastAsync({ type: 'uiShow' });
 			} finally {

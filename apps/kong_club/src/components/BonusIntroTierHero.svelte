@@ -10,18 +10,25 @@
 		y: number;
 		displaySize?: number;
 		loadedAssets: Record<string, unknown>;
+		/**
+		 * Scatter token row under the mascot (default true, bonus intro). The upgrade card
+		 * passes false: at card size the tokens' baked "BONUS" labels run together into one
+		 * overlapping line of text (Dale review Nov 11).
+		 */
+		tokens?: boolean;
 	};
 
 	const props: Props = $props();
 
 	const displaySize = $derived(props.displaySize ?? 240);
-	const mascotSize = $derived(Math.round(displaySize * 0.68));
+	const showTokens = $derived(props.tokens ?? true);
+	const mascotSize = $derived(Math.round(displaySize * (showTokens ? 0.68 : 0.8)));
 	const tokenSize = $derived(Math.round(displaySize * 0.28));
 	const tokenCount = $derived(props.tier === 2 ? 4 : 3);
 	const tokenKey = $derived(props.tier === 3 ? 'CG' : 'ST');
 	const tokenGap = $derived(Math.round(tokenSize * 1.12));
 	const groupH = $derived(mascotSize + Math.round(tokenSize * 0.72));
-	const mascotY = $derived(Math.round(-groupH * 0.5 + mascotSize * 0.5));
+	const mascotY = $derived(showTokens ? Math.round(-groupH * 0.5 + mascotSize * 0.5) : 0);
 	const tokenRowY = $derived(Math.round(groupH * 0.5 - tokenSize * 0.5));
 
 	const mascotReady = $derived(hasLoadedAssetTexture(props.loadedAssets, 'monkeyMascot'));
@@ -45,7 +52,7 @@
 			height={mascotSize}
 		/>
 	{/if}
-	{#if tokenReady}
+	{#if showTokens && tokenReady}
 		{#each tokenXs as tx, i (i)}
 			<Sprite
 				key={tokenKey}
