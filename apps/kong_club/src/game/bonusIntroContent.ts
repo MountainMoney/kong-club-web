@@ -44,3 +44,40 @@ export const bonusTierFromModeState = (state: string | undefined): MonkeyBonusTi
 };
 
 export const bonusIntroSpinsLabel = (totalFreeSpins: number) => `${totalFreeSpins} FREE SPINS`;
+
+/**
+ * Mid-bonus upgrade card (Ryan Nov 11 1:59 PM: option B, press to continue). Copy is the
+ * approved upgrade_card_v1 preview: a "what changed" edit of the destination intro text.
+ */
+export const BONUS_UPGRADE_KICKER = 'BONUS UPGRADE';
+
+const BONUS_UPGRADE_DESCRIPTION: Record<MonkeyBonusTier, string> = {
+	1: BONUS_INTRO_BY_TIER[1].description,
+	2: 'The board stays. The bar fills at 5.\nRanks now carry through the bonus.',
+	3: 'The bar is full every spin and fades rainbow.\nOne coin game every spin. Ranks carry.',
+};
+
+export type BonusUpgradeContent = {
+	from: MonkeyBonusTier;
+	to: MonkeyBonusTier;
+	kicker: string;
+	fromTitle: string;
+	toTitle: string;
+	/** Empty when the upgrade adds no spins. */
+	spinsLabel: string;
+	description: string;
+};
+
+export const bonusUpgradeContent = (
+	from: MonkeyBonusTier,
+	to: MonkeyBonusTier,
+	addedSpins: number,
+): BonusUpgradeContent => ({
+	from,
+	to,
+	kicker: BONUS_UPGRADE_KICKER,
+	fromTitle: BONUS_INTRO_BY_TIER[from].title,
+	toTitle: BONUS_INTRO_BY_TIER[to].title,
+	spinsLabel: addedSpins > 0 ? `+${addedSpins} FREE SPINS` : '',
+	description: BONUS_UPGRADE_DESCRIPTION[to],
+});

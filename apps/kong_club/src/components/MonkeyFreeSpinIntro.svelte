@@ -1,17 +1,27 @@
 <script lang="ts" module>
+	import type { BonusUpgradeContent } from '../game/bonusIntroContent';
+
 	export type EmitterEventFreeSpinIntro =
 		| { type: 'freeSpinIntroShow'; tier?: number }
 		| { type: 'freeSpinIntroHide' }
 		| { type: 'freeSpinIntroSkip' }
-		| { type: 'freeSpinIntroUpdate'; totalFreeSpins: number; tier?: number };
+		| { type: 'freeSpinIntroUpdate'; totalFreeSpins: number; tier?: number }
+		/**
+		 * Mid-bonus upgrade card (option B, press to continue). Call with the curtain shut and
+		 * the playfield hidden under it. Resolves after the press, once the card is out and the
+		 * curtain cover is back at full: the curtain stays shut so the caller can switch the
+		 * background under it and then open it.
+		 */
+		| { type: 'bonusUpgradeCardShow'; content: BonusUpgradeContent };
 </script>
 
 <script lang="ts">
+	import * as PIXI from 'pixi.js';
 	import { onDestroy } from 'svelte';
 	import { Tween } from 'svelte/motion';
 
 	import { MainContainer } from 'components-layout';
-	import { Container, Text } from 'pixi-svelte';
+	import { Container, Graphics, Text } from 'pixi-svelte';
 	import { waitForResolve, waitForTimeout } from 'utils-shared/wait';
 
 	import { getContext } from '../game/context';
@@ -30,6 +40,14 @@
 		BONUS_INTRO_SPINS_DESC_GAP,
 		BONUS_INTRO_SPINS_SIZE,
 		BONUS_INTRO_TITLE_SIZE,
+		BONUS_UPGRADE_DESC_SIZE,
+		BONUS_UPGRADE_GOLD,
+		BONUS_UPGRADE_GROUP_GAP,
+		BONUS_UPGRADE_IMAGE_SIZE,
+		BONUS_UPGRADE_KICKER_GAP,
+		BONUS_UPGRADE_KICKER_SIZE,
+		BONUS_UPGRADE_SPINS_SIZE,
+		BONUS_UPGRADE_TITLE_SIZE,
 		bonusIntroLayoutCenter,
 	} from '../game/bonusIntroLayout';
 	import { getGameLayoutProfile } from '../game/responsiveProfile.svelte';
@@ -52,6 +70,8 @@
 	let oncomplete = $state(() => {});
 	let fontReady = $state(false);
 	let pressReady = $state(false);
+	/** Set while the mid-bonus upgrade card is up (null for the normal bonus intro). */
+	let upgrade = $state<BonusUpgradeContent | null>(null);
 
 	const playfieldTween = new Tween(1);
 	const bgTween = new Tween(0);
@@ -123,18 +143,105 @@
 	const introImageSize = BONUS_INTRO_IMAGE_SIZE;
 	const groupContentH =
 		titleBlockH + BONUS_INTRO_GROUP_GAP + introImageSize + BONUS_INTRO_GROUP_GAP + spinsDescGroupH;
+	// Upgrade card stack (upgrade_card_v1 option B): gold BONUS UPGRADE kicker, then
+	// "FROM › TO" with a drawn gold chevron (Fredoka has no arrow glyph), the destination
+	// tier hero, "+N FREE SPINS" and a two-line "what changed" body.
+	const upKickerBlockH = Math.round(BONUS_UPGRADE_KICKER_SIZE * 1.15);
+	const upTitleBlockH = Math.round(BONUS_UPGRADE_TITLE_SIZE * 1.2);
+	const upSpinsBlockH = Math.round(BONUS_UPGRADE_SPINS_SIZE * 1.15);
+	const upDescBlockH = Math.round(BONUS_UPGRADE_DESC_SIZE * 1.35) * 2;
+	const upGroupH =
+		upKickerBlockH +
+		BONUS_UPGRADE_KICKER_GAP +
+		upTitleBlockH +
+		BONUS_UPGRADE_GROUP_GAP +
+		BONUS_UPGRADE_IMAGE_SIZE +
+		BONUS_UPGRADE_GROUP_GAP +
+		upSpinsBlockH +
+		BONUS_INTRO_SPINS_DESC_GAP +
+		upDescBlockH;
+	const upTop = Math.round(-upGroupH * 0.5);
+	const upKickerY = Math.round(upTop + upKickerBlockH * 0.5);
+	const upTitleY = Math.round(upTop + upKickerBlockH + BONUS_UPGRADE_KICKER_GAP + upTitleBlockH * 0.5);
+	const upImageTop = upTop + upKickerBlockH + BONUS_UPGRADE_KICKER_GAP + upTitleBlockH + BONUS_UPGRADE_GROUP_GAP;
+	const upImageY = Math.round(upImageTop + BONUS_UPGRADE_IMAGE_SIZE * 0.5);
+	const upSpinsTop = upImageTop + BONUS_UPGRADE_IMAGE_SIZE + BONUS_UPGRADE_GROUP_GAP;
+	const upSpinsY = Math.round(upSpinsTop + upSpinsBlockH * 0.5);
+	const upDescY = Math.round(upSpinsTop + upSpinsBlockH + BONUS_INTRO_SPINS_DESC_GAP + upDescBlockH * 0.5);
+
+	const upChevW = Math.round(BONUS_UPGRADE_TITLE_SIZE * 0.42);
+	const upChevGap = Math.round(BONUS_UPGRADE_TITLE_SIZE * 0.22);
+	const upChevH = Math.round(BONUS_UPGRADE_TITLE_SIZE * 0.46);
+	const upChevThick = Math.round(BONUS_UPGRADE_TITLE_SIZE * 0.12);
+
+	const upKickerStyle = {
+		...titleStyle,
+		fontSize: BONUS_UPGRADE_KICKER_SIZE,
+		fill: BONUS_UPGRADE_GOLD,
+		stroke: { color: 0x000000, width: 4, alpha: 1 },
+		dropShadow: { ...titleStyle.dropShadow, distance: 6 },
+	};
+	const upTitleStyle = {
+		...titleStyle,
+		fontSize: BONUS_UPGRADE_TITLE_SIZE,
+		dropShadow: { ...titleStyle.dropShadow, distance: 8 },
+	};
+	const upSpinsStyle = {
+		...spinsStyle,
+		fontSize: BONUS_UPGRADE_SPINS_SIZE,
+		stroke: { color: 0x000000, width: 5, alpha: 1 },
+		dropShadow: { ...spinsStyle.dropShadow, distance: 8 },
+	};
+	const upDescStyle = {
+		...descriptionStyle,
+		fontSize: BONUS_UPGRADE_DESC_SIZE,
+		lineHeight: BONUS_UPGRADE_DESC_SIZE * 1.35,
+	};
+
+	const upTitleWidths = $derived.by(() => {
+		if (!upgrade || !fontReady) return { left: 0, right: 0 };
+		const style = new PIXI.TextStyle(upTitleStyle);
+		return {
+			left: PIXI.CanvasTextMetrics.measureText(upgrade.fromTitle, style).width,
+			right: PIXI.CanvasTextMetrics.measureText(upgrade.toTitle, style).width,
+		};
+	});
+	const upTitleTotalW = $derived(
+		upTitleWidths.left + upChevGap + upChevW + upChevGap + upTitleWidths.right,
+	);
+	const upLeftX = $derived(Math.round(-upTitleTotalW * 0.5));
+	const upChevX = $derived(Math.round(upLeftX + upTitleWidths.left + upChevGap));
+	const upRightX = $derived(upChevX + upChevW + upChevGap);
+
+	const drawUpChevron = (g: PIXI.Graphics) => {
+		const half = upChevH * 0.5;
+		const strokes: [number, number][] = [
+			[upChevThick + 4, 0x000000],
+			[upChevThick, BONUS_UPGRADE_GOLD],
+		];
+		for (const [width, color] of strokes) {
+			g.beginPath();
+			g.moveTo(0, -half).lineTo(upChevW, 0).lineTo(0, half);
+			g.stroke({ width, color, cap: 'round', join: 'round' });
+		}
+	};
+
 	const portraitGroupTopPad = $derived(profile.safeArea.top + Math.round(main.height * 0.08));
 	const portraitGroupBottomPad = $derived(profile.safeArea.bottom + Math.round(main.height * 0.16));
 	const portraitGroupAvailableH = $derived(
 		Math.max(1, main.height - portraitGroupTopPad - portraitGroupBottomPad),
 	);
-	const widthScale = $derived(Math.min(1, (main.width * 0.86) / BONUS_INTRO_DESC_WRAP));
+	const activeGroupH = $derived(upgrade ? upGroupH : groupContentH);
+	const activeContentW = $derived(
+		upgrade ? Math.max(BONUS_INTRO_DESC_WRAP, upTitleTotalW) : BONUS_INTRO_DESC_WRAP,
+	);
+	const widthScale = $derived(Math.min(1, (main.width * 0.86) / activeContentW));
 	const portraitGroupScale = $derived(
-		Math.min(1, portraitGroupAvailableH / groupContentH, widthScale),
+		Math.min(1, portraitGroupAvailableH / activeGroupH, widthScale),
 	);
 	const desktopAvailableH = $derived(Math.max(1, Math.round(main.height * 0.7)));
 	const desktopScale = $derived(
-		Math.min(1, desktopAvailableH / groupContentH, widthScale),
+		Math.min(1, desktopAvailableH / activeGroupH, widthScale),
 	);
 	const layout = $derived.by(() => {
 		if (profile.mode === 'portrait') {
@@ -249,7 +356,8 @@
 	 * while its backdrop is still fading, so the board ghosts in through it. KC lets the dim
 	 * finish first, shows the board under the full cover, then opens the curtain.
 	 */
-	const fadePresentationOut = async () => {
+	const fadePresentationOut = async (options?: { openCurtain?: boolean }) => {
+		const openCurtain = options?.openCurtain ?? true;
 		const outMs = bonusScreenAnimMs(GG_INTRO_CARD.contentOutMs);
 		await Promise.all([
 			overlayTween.set(0, { duration: outMs, easing: ggEaseOutCubic }),
@@ -264,7 +372,7 @@
 		playfieldTween.set(1, { duration: 0 });
 		stateBonusIntro.playfieldAlpha = 1;
 		resetBonusIntroPresentation();
-		await context.eventEmitter.broadcastAsync({ type: 'blackScreenFadeOut' });
+		if (openCurtain) await context.eventEmitter.broadcastAsync({ type: 'blackScreenFadeOut' });
 	};
 
 	const resetIntro = async () => {
@@ -282,6 +390,7 @@
 		spinsLabel = '';
 		oncomplete = () => {};
 		pressReady = false;
+		upgrade = null;
 	};
 
 	void ensureIntroFredokaFont().then(() => {
@@ -305,6 +414,25 @@
 			await fadePresentationIn(tier);
 			await waitForResolve((resolve) => (oncomplete = resolve));
 		},
+		bonusUpgradeCardShow: async (e) => {
+			// Same card in / press / card out as the bonus intro (GG_INTRO_CARD timings), but the
+			// curtain is left shut afterwards: the caller switches the look under it, then opens.
+			upgrade = e.content;
+			content = bonusIntroContentForTier(e.content.to);
+			spinsLabel = e.content.spinsLabel;
+			pressReady = false;
+			show = true;
+			await waitForTimeout(32);
+			await fadePresentationIn(e.content.from);
+			await waitForResolve((resolve) => (oncomplete = resolve));
+			oncomplete = () => {};
+			await fadePresentationOut({ openCurtain: false });
+			show = false;
+			content = null;
+			spinsLabel = '';
+			pressReady = false;
+			upgrade = null;
+		},
 		spinSkipPressToContinue: () => {
 			if (show && pressReady) oncomplete();
 		},
@@ -327,24 +455,66 @@
 				alpha={stateBonusIntro.overlayAlpha}
 				sortableChildren={true}
 			>
-				<Text anchor={0.5} x={0} y={titleY} text={content.title} style={titleStyle} resolution={textRes} />
+				{#if upgrade}
+					<Text anchor={0.5} x={0} y={upKickerY} text={upgrade.kicker} style={upKickerStyle} resolution={textRes} />
+					<Text
+						anchor={{ x: 0, y: 0.5 }}
+						x={upLeftX}
+						y={upTitleY}
+						text={upgrade.fromTitle}
+						style={upTitleStyle}
+						resolution={textRes}
+					/>
+					<Container x={upChevX} y={upTitleY}>
+						<Graphics draw={drawUpChevron} />
+					</Container>
+					<Text
+						anchor={{ x: 0, y: 0.5 }}
+						x={upRightX}
+						y={upTitleY}
+						text={upgrade.toTitle}
+						style={upTitleStyle}
+						resolution={textRes}
+					/>
 
-				<BonusIntroTierHero
-					tier={content.tier}
-					y={imageY}
-					displaySize={introImageSize}
-					loadedAssets={context.stateApp.loadedAssets}
-				/>
+					<BonusIntroTierHero
+						tier={upgrade.to}
+						y={upImageY}
+						displaySize={BONUS_UPGRADE_IMAGE_SIZE}
+						loadedAssets={context.stateApp.loadedAssets}
+					/>
 
-				<Text anchor={0.5} x={0} y={spinsY} text={spinsLabel} style={spinsStyle} resolution={textRes} />
-				<Text
-					anchor={0.5}
-					x={0}
-					y={descriptionY}
-					text={content.description}
-					style={descriptionStyle}
-					resolution={textRes}
-				/>
+					{#if spinsLabel}
+						<Text anchor={0.5} x={0} y={upSpinsY} text={spinsLabel} style={upSpinsStyle} resolution={textRes} />
+					{/if}
+					<Text
+						anchor={0.5}
+						x={0}
+						y={upDescY}
+						text={upgrade.description}
+						style={upDescStyle}
+						resolution={textRes}
+					/>
+				{:else}
+					<Text anchor={0.5} x={0} y={titleY} text={content.title} style={titleStyle} resolution={textRes} />
+
+					<BonusIntroTierHero
+						tier={content.tier}
+						y={imageY}
+						displaySize={introImageSize}
+						loadedAssets={context.stateApp.loadedAssets}
+					/>
+
+					<Text anchor={0.5} x={0} y={spinsY} text={spinsLabel} style={spinsStyle} resolution={textRes} />
+					<Text
+						anchor={0.5}
+						x={0}
+						y={descriptionY}
+						text={content.description}
+						style={descriptionStyle}
+						resolution={textRes}
+					/>
+				{/if}
 			</Container>
 		</MainContainer>
 	{/if}

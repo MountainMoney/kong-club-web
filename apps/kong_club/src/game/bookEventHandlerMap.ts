@@ -32,7 +32,9 @@ import {
 	presentBuyBonusFreeSpinTrigger,
 	presentScatterFreeSpinIntro,
 } from './freeSpinPresentation';
-import { bonusTierFromModeState } from './bonusIntroContent';
+import { bonusTierFromModeState, bonusUpgradeContent } from './bonusIntroContent';
+import { prepareBonusEntryUnderBlack } from './bonusIntroPresentation.svelte';
+import { beginFsIntroBlock, endFsIntroBlock } from './gameplayLock.svelte';
 import { playBlackScreenTransition } from './blackScreenTransition';
 import { isBonusUpgradeState, isSpeakBonusState } from './bonusState';
 import { applyFreeSpinCounterState } from './bonusSnapshotRestore';
@@ -667,10 +669,30 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 			// curtain (close 520 easeInQuad, hold 90, open 780 easeOutCubic; BlackScreenFade /
 			// GG_CURTAIN), after the "+X FS" pop has shown. Spins resume once it has opened.
 			// Upgrades only: a plain retrigger still has no curtain.
+			// Ryan Nov 11 1:59 PM (upgrade card option B): with the curtain shut, the BONUS
+			// UPGRADE card shows over the current look (board hidden) and waits for a press
+			// (tap, Space, or the spin/skip button), like the bonus intro card. The look switches
+			// under the full cover after the card is out. The bar (GaiaBar) hides as the curtain
+			// starts to close and comes back once the curtain has opened.
 			const tier = bonusTierFromModeState(upgrade.state);
-			await playBlackScreenTransition(() => {
-				stateGame.sessionBonusTier = tier;
-			});
+			const current = stateGame.sessionBonusTier;
+			const fromTier = current && current < tier ? current : tier > 1 ? ((tier - 1) as 1 | 2) : 1;
+			beginFsIntroBlock();
+			try {
+				// Not awaited: the bar fades (350 ms) under the closing curtain, which starts now.
+				eventEmitter.broadcast({ type: 'uiHide' });
+				await playBlackScreenTransition(async () => {
+					prepareBonusEntryUnderBlack(fromTier);
+					await eventEmitter.broadcastAsync({
+						type: 'bonusUpgradeCardShow',
+						content: bonusUpgradeContent(fromTier, tier, added),
+					});
+					stateGame.sessionBonusTier = tier;
+				});
+				await eventEmitter.broadcastAsync({ type: 'uiShow' });
+			} finally {
+				endFsIntroBlock();
+			}
 		}
 	},
 	updateFreeSpin: async (bookEvent: BookEventOfType<'updateFreeSpin'>) => {

@@ -17,3 +17,14 @@ export const bonusIntroLayoutCenter = (mainWidth: number, mainHeight: number) =>
 	x: Math.round(mainWidth * 0.5),
 	y: Math.round(mainHeight * 0.5 - mainHeight * BONUS_INTRO_GROUP_LIFT_RATIO),
 });
+
+/** Mid-bonus upgrade card (option B; sizes from the approved upgrade_card_v1 preview). */
+export const BONUS_UPGRADE_KICKER_SIZE = 40;
+export const BONUS_UPGRADE_TITLE_SIZE = 68;
+export const BONUS_UPGRADE_SPINS_SIZE = 52;
+export const BONUS_UPGRADE_DESC_SIZE = 26;
+export const BONUS_UPGRADE_IMAGE_SIZE = 255;
+export const BONUS_UPGRADE_GROUP_GAP = 18;
+export const BONUS_UPGRADE_KICKER_GAP = 7;
+/** KC gold for the BONUS UPGRADE kicker and the title chevron. */
+export const BONUS_UPGRADE_GOLD = 0xf6c85a;
