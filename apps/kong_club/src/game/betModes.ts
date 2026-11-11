@@ -315,7 +315,7 @@ const syncProgressBarForActiveMode = (mode: string) => {
 			payload: {
 				index: 0,
 				type: 'progressFill',
-				value: 0,
+				value: PROGRESS_THRESHOLD_FEATURE,
 				threshold: PROGRESS_THRESHOLD_FEATURE,
 				mode: FEATURE_SPIN_BET_MODE_KEY,
 				activationCount: 0,

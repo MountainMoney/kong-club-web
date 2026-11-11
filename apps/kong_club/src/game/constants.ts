@@ -227,14 +227,17 @@ export const zIndexes = {
 	coinFeature: 105,
 	/** Title above the board chrome. */
 	playfieldTitle: 110,
-	/** SUMMIT tease wash — App/canvas sibling above MainContainer, under bar + mascot. */
-	summitTeaseOverlay: 118,
-	/** Progress bar while the SUMMIT tease wash is up. */
+	/** SUMMIT tease wash — board-local, under the meter (90) and vines (100). */
+	summitTeaseOverlay: 80,
+	/** Unused: the meter stays board-local at 90 during the tease. */
 	summitTeaseBar: 122,
-	/** Front MainContainer (mascot + bar) above the canvas wash. */
+	/** Front MainContainer (mascot only) above the canvas during the tease. */
 	summitTeaseFront: 126,
 	/** Mascot while the SUMMIT tease wash is up. */
 	summitTeaseMascot: 125,
+	/** Win-count dim — playfield only, under the HUD. */
+	spinWinDim: 115,
+	/** GaiaBar / TOTAL WIN — above the dim, under overlay numbers. */
 	ui: 120,
 	/** Full-screen black cover during bonus entry. */
 	blackScreen: 150,

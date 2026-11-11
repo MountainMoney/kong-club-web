@@ -64,7 +64,6 @@
 		randomSummitRatio,
 		resetSummitTeaseOverlay,
 		rollSummitEarlyDie,
-		stateSummitTease,
 	} from '../game/summitTease.svelte';
 
 	const context = getContext();
@@ -321,6 +320,42 @@
 			.then(() => endFillMotion(seq));
 	};
 
+	const snapFeatureBarFull = () => {
+		modeLabel = 'FEATURE SPIN';
+		progress = {
+			value: PROGRESS_THRESHOLD_FEATURE,
+			threshold: PROGRESS_THRESHOLD_FEATURE,
+		};
+		void flowFillTo(PROGRESS_THRESHOLD_FEATURE, PROGRESS_THRESHOLD_FEATURE, { instant: true });
+	};
+
+	const snapFeatureBarOff = () => {
+		modeLabel = '';
+		progress = { value: 0, threshold: PROGRESS_THRESHOLD_BASE };
+		void flowFillTo(0, PROGRESS_THRESHOLD_BASE, { instant: true });
+	};
+
+	/** Feature-spin meter: fill instantly on toggle, drop to 0 off; no drain/refill while on. */
+	let lastBetMode = '';
+	$effect(() => {
+		const mode = stateBet.activeBetModeKey ?? '';
+		const nowFeature = isFeatureSpinBetMode(mode);
+		const wasFeature = isFeatureSpinBetMode(lastBetMode);
+		lastBetMode = mode;
+		if (nowFeature) {
+			snapFeatureBarFull();
+			return;
+		}
+		if (
+			wasFeature &&
+			!nowFeature &&
+			context.stateGame.gameType !== 'freegame' &&
+			!isPeakSpinBetMode(mode)
+		) {
+			snapFeatureBarOff();
+		}
+	});
+
 	const showSpeakArmed = (opts?: { instant?: boolean }) => {
 		speakArmed = true;
 		modeLabel = SPEAK_NO_EVIL_TITLE.toUpperCase();
@@ -448,7 +483,8 @@
 				event.payload.mode === 'feature_spin' ||
 				isFeatureSpinBetMode(stateBet.activeBetModeKey)
 			) {
-				modeLabel = 'FEATURE SPIN';
+				snapFeatureBarFull();
+				return;
 			} else if (
 				event.payload.mode === 'peak_spin' ||
 				isPeakSpinBetMode(stateBet.activeBetModeKey)
@@ -488,6 +524,11 @@
 			}
 
 			if (isPeakSpinBetMode(stateBet.activeBetModeKey)) {
+				return;
+			}
+
+			if (isFeatureSpinBetMode(stateBet.activeBetModeKey)) {
+				snapFeatureBarFull();
 				return;
 			}
 
@@ -537,11 +578,7 @@
 			if (speakArmed && context.stateGame.gameType === 'freegame') {
 				showSpeakArmed({ instant: Boolean(event.instant) });
 			} else if (isFeatureSpinBetMode(stateBet.activeBetModeKey)) {
-				modeLabel = 'FEATURE SPIN';
-				progress = { value: 0, threshold: PROGRESS_THRESHOLD_FEATURE };
-				flowFillTo(0, PROGRESS_THRESHOLD_FEATURE, event.instant
-					? { instant: true }
-					: { durationMs: PROGRESS_BAR_SPIN_DRAIN_MS, easing: cubicIn });
+				snapFeatureBarFull();
 			} else if (isPeakSpinBetMode(stateBet.activeBetModeKey)) {
 				showPeakSpinArmed({ instant: true });
 			} else {
@@ -557,12 +594,10 @@
 </script>
 
 <!--
-  Board-local: top-slot meter on the frame canvas (behind vines).
-  During SUMMIT tease the bar remounts with the vine frame above the wash.
+  Board-local: top-slot meter on the frame canvas (z 90, behind vines).
+  Stays here during the SUMMIT tease so it never pops over the vines.
 -->
-{#if !stateSummitTease.active}
-	<MonkeyProgressBar />
-{/if}
+<MonkeyProgressBar />
 
 <BoardContainer zIndex={zIndexes.boardSymbols}>
 	{#each stickyPositions as pos (pos.reel + ':' + pos.row)}

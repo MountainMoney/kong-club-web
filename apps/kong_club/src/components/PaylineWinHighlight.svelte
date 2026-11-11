@@ -83,7 +83,7 @@
 	} from '../game/spinWinOverlay.svelte';
 	import { resetWinCelebration } from '../game/winCelebrationPresentation.svelte';
 	import { pulseWinScreenShake } from '../game/winCelebrationShake';
-	import { applyTierVisuals, burstTierJuice } from '../game/winCelebrationFx';
+	import { applyTierVisuals } from '../game/winCelebrationFx';
 	import { startWinCoinLoop, stopWinCoinLoop } from '../game/winCoinLoop';
 	import { startAcceleratingCoinTicks } from '../game/winCoinTick';
 	import {
@@ -341,7 +341,6 @@
 			spinWinOverlay.tier = tier;
 			winLevelSoundsPlay(WIN_COUNT_TIER_TO_LEVEL[tier]);
 			applyTierVisuals(tier);
-			burstTierJuice(tier, getWinMultiplier(bookAmount));
 			void labelScaleTween.set(0, { duration: 0 }).then(() =>
 				labelScaleTween.set(1, { duration: 320, easing: backOut }),
 			);

@@ -189,6 +189,7 @@ export default {
 	intro_card_10000x: uiSprite('intro_card_10000x.png'),
 	/** Gaia's Grotto UI chrome (panels, buttons, icons, sliders). Trifecta owns both games. */
 	ggUiLogo: { ...sprite('gg-ui/logo.svg'), preload: true },
+	ggUiLogoDisable: { ...sprite('gg-ui/bonus-button-disable.svg'), preload: true },
 	ggUiPanelInfo: { ...sprite('gg-ui/panel-info.svg'), preload: true },
 	ggUiPanelBet: { ...sprite('gg-ui/panel-bet.svg'), preload: true },
 	ggUiSpin: { ...sprite('gg-ui/spin.svg'), preload: true },
@@ -197,6 +198,7 @@ export default {
 	ggUiIconMenuLarge: { ...sprite('gg-ui/icon-menu-large.svg'), preload: true },
 	ggUiIconTurboLarge: { ...sprite('gg-ui/icon-turbo-large.svg'), preload: true },
 	ggUiMobileLogo: { ...sprite('gg-ui/mobile-logo.svg'), preload: true },
+	ggUiMobileLogoDisable: { ...sprite('gg-ui/mobile-bonus-button-blank.svg'), preload: true },
 	ggUiMobilePanel: { ...sprite('gg-ui/mobile-panel.svg'), preload: true },
 	ggUiMobileMenu: { ...sprite('gg-ui/mobile-menu.svg'), preload: true },
 	ggUiMobileSpin: { ...sprite('gg-ui/mobile-spin.svg'), preload: true },

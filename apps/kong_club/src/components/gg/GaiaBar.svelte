@@ -136,11 +136,13 @@
 	const betFill = $derived(modeOn || popup === 'bets' ? UI_COLOR.accent : UI_COLOR.label);
 
 	/**
-	 * Bonus / DISABLE button states, GG pattern (shaft-ui UiChip): the dark body stays
-	 * opaque and only the content darkens to UI_COLOR.disabledIconBrightness while controls are
-	 * locked. The plain logo and the DISABLE face crossfade instead of hard-cutting.
+	 * Bonus / DISABLE button, GG HudBonusButton pattern: crossfade the logo and the
+	 * disable plate (bonus-button-disable / mobile-bonus-button-blank). No black
+	 * cover rect. DISABLE ink sits on the plate; desktop plate is skewed.
 	 */
 	const BONUS_FACE_MS = 160;
+	/** GG DISABLE_SKEW: -asin(0.2419…) — lean of the desktop disable plate. */
+	const DISABLE_SKEW = -Math.asin(0.24192188680171967);
 	const bonusModeFade = new Tween(0, { duration: BONUS_FACE_MS });
 	const bonusLockDim = new Tween(1, { duration: BONUS_FACE_MS });
 
@@ -265,39 +267,37 @@
 
 {#snippet bonusButton(x: number, y: number, compact = false)}
 	<UiButton onpress={bonusPress} disabled={locked} disabledBrightness={1}>
-		<!-- Logo stays opaque once DISABLE covers it, so a lock never shows the triangle through. -->
-		<Sprite
-			key={compact ? 'ggUiMobileLogo' : 'ggUiLogo'}
-			{x}
-			{y}
-			tint={darken(1 - (1 - bonusModeFade.current) * (1 - bonusLockDim.current))}
-		/>
+		{#if bonusModeFade.current < 1}
+			<Sprite
+				key={compact ? 'ggUiMobileLogo' : 'ggUiLogo'}
+				{x}
+				{y}
+				alpha={1 - bonusModeFade.current}
+				tint={darken(bonusLockDim.current)}
+			/>
+		{/if}
+		{#if bonusModeFade.current > 0}
+			<Sprite
+				key={compact ? 'ggUiMobileLogoDisable' : 'ggUiLogoDisable'}
+				{x}
+				{y}
+				alpha={bonusModeFade.current}
+				tint={darken(bonusLockDim.current)}
+			/>
+		{/if}
 		{#if bonusModeFade.current > 0.01}
-			<Container alpha={bonusModeFade.current}>
-				<Rectangle
-					x={x + (compact ? 10 : 36)}
-					y={y + (compact ? 16 : 28)}
-					width={compact ? 49 : 88}
-					height={compact ? 44 : 72}
-					borderRadius={compact ? 8 : 12}
-					backgroundColor={0x101010}
+			<Container
+				x={x + (compact ? 34.5 : 80.4)}
+				y={y + (compact ? 34.5 : 62.46)}
+				alpha={bonusModeFade.current}
+				skew={{ x: compact ? 0 : DISABLE_SKEW, y: 0 }}
+				tint={darken(bonusLockDim.current)}
+			>
+				<Text
+					text="DISABLE"
+					anchor={0.5}
+					style={font(compact ? 12 : 24, UI_COLOR.value)}
 				/>
-				<Container tint={darken(bonusLockDim.current)}>
-					<Text
-						text="×"
-						x={x + (compact ? 34 : 80)}
-						y={y + (compact ? 28 : 46)}
-						anchor={0.5}
-						style={font(compact ? 22 : 32, UI_COLOR.accent)}
-					/>
-					<Text
-						text="DISABLE"
-						x={x + (compact ? 34 : 80)}
-						y={y + (compact ? 48 : 78)}
-						anchor={0.5}
-						style={font(compact ? 9 : 14, UI_COLOR.value)}
-					/>
-				</Container>
 			</Container>
 		{/if}
 	</UiButton>

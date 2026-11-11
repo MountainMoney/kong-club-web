@@ -53,7 +53,6 @@
 	import FreeSpinOutro from './FreeSpinOutro.svelte';
 	import Transition from './Transition.svelte';
 	import KongClubMechanics from './KongClubMechanics.svelte';
-	import MonkeyProgressBar from './MonkeyProgressBar.svelte';
 	import CoinFeatureReveal from './CoinFeatureReveal.svelte';
 	import CoinFeatureDim from './CoinFeatureDim.svelte';
 	import MonkeyMascot from './MonkeyMascot.svelte';
@@ -304,6 +303,8 @@
 							<MonkeyMascot />
 						</Container>
 					{/if}
+					<!-- Tease wash sits under the meter (z 90) and vines (z 100). -->
+					<SummitTeaseOverlay />
 					<!-- Stays here during the Trifecta tease so the vine frame never pops over the UI. -->
 					<BoardBorderOverlay />
 					{#if SHOW_PLAYFIELD_TITLE}
@@ -324,7 +325,6 @@
 				</Container>
 			</MainContainer>
 
-			<SummitTeaseOverlay />
 			{#if stateSummitTease.active}
 				<Container zIndex={zIndexes.summitTeaseFront} eventMode="none" sortableChildren={true}>
 					<MainContainer>
@@ -333,7 +333,6 @@
 							x={stateSummitTease.shakeX}
 							y={stateSummitTease.shakeY}
 						>
-							<MonkeyProgressBar />
 							<MonkeyMascot />
 						</Container>
 					</MainContainer>
@@ -341,8 +340,9 @@
 			{/if}
 
 			{#if summitFontReady}
-				<!-- UI fades in with the background unblur (layout untouched). -->
-				<Container alpha={stateIntroCinematic.uiAlpha}>
+				<!-- UI fades in with the background unblur (layout untouched).
+				     zIndexes.ui (120) sits above the playfield dim (115) and under overlay numbers (160). -->
+				<Container zIndex={zIndexes.ui} alpha={stateIntroCinematic.uiAlpha}>
 					<GaiaBar replay={isReplayUrl()} />
 				</Container>
 			{/if}

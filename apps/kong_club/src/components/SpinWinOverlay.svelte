@@ -11,6 +11,7 @@
 
 	import { getContext } from '../game/context';
 	import { zIndexes } from '../game/constants';
+	import { getMonkeyUnifiedFrameLayout } from '../game/kongClubLayout';
 	import { stateApp } from '../game/stateApp';
 	import { ensureIntroFredokaFont, ensurePrizeNumberFont } from '../game/introFont';
 	import { PRIZE_NUMBER_FONT, PRIZE_NUMBER_WEIGHT } from '../game/prizeNumberFont';
@@ -108,6 +109,16 @@
 	});
 
 	const canvas = $derived(context.stateLayoutDerived.canvasSizes());
+	/** Dim the playfield frame only — never the TOTAL WIN / GaiaBar. */
+	const dimRect = $derived.by(() => {
+		const frame = getMonkeyUnifiedFrameLayout(context.stateGameDerived.boardLayout());
+		return {
+			x: frame.x - frame.width * frame.anchor.x,
+			y: frame.y - frame.height * frame.anchor.y,
+			width: frame.width,
+			height: frame.height,
+		};
+	});
 	const main = $derived(context.stateLayoutDerived.mainLayout());
 	const layoutMode = $derived(
 		effectiveWinLayoutMode(
@@ -262,27 +273,27 @@
 </script>
 
 {#if spinWinOverlay.show}
-	<Container zIndex={zIndexes.spinWinOverlay} sortableChildren={true}>
-		<Container zIndex={0} sortableChildren={true} eventMode="none">
+	<Container zIndex={zIndexes.spinWinDim} eventMode="none">
+		<Rectangle
+			x={dimRect.x}
+			y={dimRect.y}
+			width={dimRect.width}
+			height={dimRect.height}
+			backgroundColor={0x000000}
+			backgroundAlpha={OVERLAY_DIM_ALPHA * spinWinDimProgress.current}
+		/>
+		{#if spinWinOverlay.flashAlpha > 0.01}
 			<Rectangle
-				zIndex={0}
-				width={canvas.width}
-				height={canvas.height}
-				backgroundColor={0x000000}
-				backgroundAlpha={OVERLAY_DIM_ALPHA * spinWinDimProgress.current}
+				x={dimRect.x}
+				y={dimRect.y}
+				width={dimRect.width}
+				height={dimRect.height}
+				backgroundColor={0xffffff}
+				backgroundAlpha={spinWinOverlay.flashAlpha}
 			/>
-
-			{#if spinWinOverlay.flashAlpha > 0.01}
-				<Rectangle
-					zIndex={2}
-					width={canvas.width}
-					height={canvas.height}
-					backgroundColor={0xffffff}
-					backgroundAlpha={spinWinOverlay.flashAlpha}
-				/>
-			{/if}
-		</Container>
-
+		{/if}
+	</Container>
+	<Container zIndex={zIndexes.spinWinOverlay} sortableChildren={true}>
 		<Container
 			zIndex={10}
 			sortableChildren={true}
