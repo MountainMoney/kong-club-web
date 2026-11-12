@@ -26,7 +26,7 @@
 	import { fitValueFontSize, roundFitFontSize } from '../../game/moneyFitters';
 	import { isPhonePlayHost } from '../../game/layoutUi';
 	import {
-		ANTE_BET_MODE_KEY,
+		isAnteBetMode,
 		FEATURE_SPIN_BET_MODE_KEY,
 		FOOTBALL_DEFAULT_BET_MODE_KEY,
 		PEAK_SPIN_BET_MODE_KEY,
@@ -90,7 +90,7 @@
 	const phonePlayHost = $derived(isPhonePlayHost());
 	const shortLandscape = $derived(isShortLandscape(canvas.width, canvas.height));
 
-	const anteActive = $derived(stateBet.activeBetModeKey === ANTE_BET_MODE_KEY);
+	const anteActive = $derived(isAnteBetMode(stateBet.activeBetModeKey));
 	const featureSpinActive = $derived(stateBet.activeBetModeKey === FEATURE_SPIN_BET_MODE_KEY);
 	const peakSpinActive = $derived(stateBet.activeBetModeKey === PEAK_SPIN_BET_MODE_KEY);
 	const gambleActive = $derived(stateBet.activeBetModeKey === GAMBLE_BET_MODE_KEY);
@@ -202,7 +202,7 @@
 	const betAccentClass = $derived(featureToggleActive ? 'mode-on' : '');
 	const activeModeHudLabel = $derived(
 		anteActive
-			? 'EXTRA CHANCE'
+			? 'ANTE'
 			: featureSpinActive
 				? isSocialMode()
 					? 'FEATURE PLAY'

@@ -8,8 +8,8 @@
 	import { formatMoney } from '../../game/stakeMoney';
 	import { isMathBooksLoading } from '../../game/stateMathBooksLoading.svelte';
 	import { isBuyFeatureDisabled } from '../../game/jurisdiction';
-	import { HUNT_BET_MODE_KEY, isActivateBetMode, isHuntBetMode, setHuntLevel } from '../../game/betModes';
-	import { HUNT_LEVELS } from '../../game/stateHunt.svelte';
+	import { ANTE_BET_MODE_KEY, isActivateBetMode, isAnteBetMode, setAnteLevel } from '../../game/betModes';
+	import { ANTE_LEVELS } from '../../game/stateAnte.svelte';
 	import { BONUS_BUY, BONUS_BUY_COLOR, UI_FONT_FAMILY } from '../../game/ggUi/constants';
 	import { bonusOffers, slotOf, stackedOffers, type BonusOffer } from '../../game/ggUi/offers';
 	import { darken } from '../../game/ggUi/dim';
@@ -86,7 +86,7 @@
 	const priceOf = (offer: BonusOffer) => formatMoney(costOf(offer), 'bet');
 	const affordable = (offer: BonusOffer) => costOf(offer) <= stateBet.balanceAmount;
 	const isOn = (offer: BonusOffer) => {
-		if (offer.id === HUNT_BET_MODE_KEY) return isHuntBetMode(stateBet.activeBetModeKey);
+		if (offer.id === ANTE_BET_MODE_KEY) return isAnteBetMode(stateBet.activeBetModeKey);
 		return isActivateBetMode(offer.id) && stateBet.activeBetModeKey === offer.id;
 	};
 
@@ -94,6 +94,13 @@
 	const S = BONUS_BUY.stepper;
 	const M = BONUS_BUY.mobile;
 	const stackedHeight = cuts.mobile.strip.y + cuts.mobile.strip.height;
+
+	// A short row is centred: two normal cards or one wide card.
+	const columnsFor = (slot: { wide: boolean; count: number }) => {
+		const grid = BONUS_BUY.grid;
+		if (slot.wide) return slot.count === 1 ? grid.wideSoloX : grid.wideX;
+		return slot.count === 2 ? grid.pairX : grid.x;
+	};
 
 	const layout = $derived.by(() => {
 		const { width, height } = canvasSizes();
@@ -111,7 +118,7 @@
 				cardAt: (offer: BonusOffer) => {
 					const slot = slotOf(offer);
 					return {
-						x: (slot.wide ? BONUS_BUY.grid.wideX : BONUS_BUY.grid.x)[slot.column],
+						x: columnsFor(slot)[slot.column],
 						y: BONUS_BUY.grid.y[slot.row],
 						cut: (slot.wide ? 'wide' : 'desktop') as const,
 					};
@@ -290,8 +297,8 @@
 						onslide={
 							offer.slider
 								? (index) => {
-										const level = HUNT_LEVELS[index - 1];
-										if (level) setHuntLevel(level);
+										const level = ANTE_LEVELS[index - 1];
+										if (level) setAnteLevel(level);
 									}
 								: undefined
 						}

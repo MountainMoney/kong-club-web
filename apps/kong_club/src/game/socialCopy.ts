@@ -1,7 +1,7 @@
 import { stateConfig, stateMeta, stateUrlDerived } from 'state-shared';
 
 import { coinValueRulesSentence } from './coinFacePools';
-import config from './config';
+import config, { PEAK_FLOOR_X, PEAK_LIT_MAX, PEAK_LIT_MIN, PEAK_SUMMIT_ONE_IN } from './config';
 
 /** Stake social / Stake.us copy mode. */
 export const isSocialMode = () =>
@@ -100,10 +100,10 @@ export const insufficientBetIncreaseMessage = () =>
 		? 'Insufficient balance for the next play amount in this mode.'
 		: 'Insufficient balance for the next bet in this mode.';
 
-export const insufficientExtraChanceMessage = () =>
+export const insufficientAnteMessage = () =>
 	isSocialMode()
-		? 'Insufficient balance for Extra Chance at this play amount.'
-		: 'Insufficient balance for Extra Chance at this bet.';
+		? 'Insufficient balance for Ante at this play amount.'
+		: 'Insufficient balance for Ante at this bet.';
 
 export const insufficientFeatureSpinMessage = () =>
 	isSocialMode()
@@ -209,8 +209,8 @@ const PAYTABLE_COPY = {
 			'MULTI (XM): rare Board Activation prize. Multiplies coin faces on the 8 adjacent tiles (×2 / ×3 / ×4 / ×5 / ×10 / ×20). The MULTI itself does not award a value.',
 	},
 	peakSpin: {
-		default: `TRIFECTA Spin (${config.betModes.peak_spin.cost}×): the whole board starts gold. When it connects, one coin game plays. It cannot trigger a bonus.`,
-		social: `TRIFECTA Play (${config.betModes.peak_spin.cost}×): the whole board starts gold. When it connects, one coin game plays. It cannot start a bonus.`,
+		default: `TRIFECTA Spin (${config.betModes.peak_spin.cost}×): half of the boards are dead and still pay ${PEAK_FLOOR_X}×. A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and plays one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} spins is a Summit board. It cannot trigger a bonus.`,
+		social: `TRIFECTA Play (${config.betModes.peak_spin.cost}×): half of the boards are dead and still award ${PEAK_FLOOR_X}×. A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and plays one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} plays is a Summit board. It cannot start a bonus.`,
 	},
 	collectorPower: {
 		default:
@@ -230,18 +230,15 @@ export const paytableCopy = (key: PaytableCopyKey) => {
 
 const PAYTABLE_MODE_LABELS = {
 	base: 'Base game',
-	base_ante: 'Ante',
-	hunt_2: 'Hunt Spins',
-	hunt_3: 'Hunt Spins',
-	hunt_4: 'Hunt Spins',
-	hunt_5: 'Hunt Spins',
-	hunt_6: 'Hunt Spins',
+	ante_2: 'Ante',
+	ante_3: 'Ante',
+	ante_5: 'Ante',
+	ante_10: 'Ante',
 	feature_spin: { default: 'Feature Spin', social: 'Feature Play' },
 	peak_spin: { default: 'TRIFECTA Spin', social: 'TRIFECTA Play' },
 	bonus_see: 'See No Evil',
 	bonus_hear: 'Hear No Evil',
 	bonus_mystery: { default: 'Mystery Bonus', social: 'Mystery Bonus' },
-	bonus_risky: { default: 'Risky Mystery', social: 'Risky Mystery' },
 } as const;
 
 export type PaytableModeKey = keyof typeof PAYTABLE_MODE_LABELS;

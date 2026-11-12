@@ -45,9 +45,9 @@
 		isAnyBuyBonusMathLoading,
 		isMathBooksLoading,
 	} from '../../game/stateMathBooksLoading.svelte';
-	import { notifyExtraChanceActivated } from '../../game/extraChancePresentation.svelte';
+	import { anteModeKeyFor } from '../../game/stateAnte.svelte';
 	import { notifyFeatureSpinActivated } from '../../game/featureSpinPresentation.svelte';
-	import { ANTE_BET_MODE_KEY, FEATURE_SPIN_BET_MODE_KEY, activateToggleBetMode, type ActivateBetModeKey, type OneShotBuyModeKey } from '../../game/betModes';
+	import { ANTE_BET_MODE_KEY, FEATURE_SPIN_BET_MODE_KEY, activateToggleBetMode, activeAnteLevel, type ActivateBetModeKey, type OneShotBuyModeKey } from '../../game/betModes';
 	import { isBuyFeatureDisabled } from '../../game/jurisdiction';
 	import MonkeyBuyBonusCard from './MonkeyBuyBonusCard.svelte';
 
@@ -169,7 +169,9 @@
 			if (isActivateBetMode(selectedModeKey) || selectedMode.type === 'activate') {
 				if (
 					!activateToggleBetMode(
-						selectedModeKey as ActivateBetModeKey,
+						(selectedModeKey === ANTE_BET_MODE_KEY
+							? anteModeKeyFor(activeAnteLevel())
+							: selectedModeKey) as ActivateBetModeKey,
 					)
 				) {
 					return;
@@ -177,9 +179,6 @@
 				unlockGameAudio();
 				stateUi.autoSpinsLossLimitText = INFINITY_MARK;
 				stateUi.autoSpinsSingleWinLimitText = INFINITY_MARK;
-				if (selectedModeKey === ANTE_BET_MODE_KEY) {
-					notifyExtraChanceActivated();
-				}
 				if (selectedModeKey === FEATURE_SPIN_BET_MODE_KEY) {
 					notifyFeatureSpinActivated();
 				}

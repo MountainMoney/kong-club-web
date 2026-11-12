@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '..');
 const libraryRoot = path.resolve(appRoot, '../../../math-sdk/games/kong_club/library');
 
-const MODES = ['base', 'base_ante', 'feature_spin', 'bonus_see', 'bonus_hear'];
+const MODES = ['base', 'ante_5', 'feature_spin', 'bonus_see', 'bonus_hear'];
 
 function analyzeBooks(books, sampleSize = 200) {
 	const stats = { tumbles: 0, orphanExplodes: 0, totalExplodes: 0, clusterOnly: 0 };

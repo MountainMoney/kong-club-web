@@ -1,5 +1,12 @@
 import { buildClusterPaytable, SMALL_CLUSTER_TIERS } from './clusterPaytable';
 
+/** Trifecta (peak_spin) lock, Nov 11 2026: a dead board pays this floor (x bet); Summit is 1 in this many buys. */
+export const PEAK_FLOOR_X = 500;
+export const PEAK_SUMMIT_ONE_IN = 140;
+/** Live Trifecta boards light this many of the 30 tiles. */
+export const PEAK_LIT_MIN = 16;
+export const PEAK_LIT_MAX = 20;
+
 export default {
 	providerName: 'Trifecta',
 	gameName: 'Kong Club',
@@ -8,24 +15,21 @@ export default {
 	numReels: 6,
 	numRows: [5, 5, 5, 5, 5, 5],
 	/**
-	 * Bet multipliers copied from math-publish/index.json (96.3% publish).
-	 * Hunt keys are hunt_2..hunt_6. Those stops cost 2, 3, 4, 5 (locked grid) and 18 (L5, solved).
-	 * Mystery's math key is bonus_mystery. `/__math/costs` reads the same index.
+	 * Bet multipliers copied from math-publish/index.json (96.3% publish, Nov 11 2026).
+	 * Ante is one toggle with four tiers, each its own math mode: ante_2 / ante_3 / ante_5 / ante_10
+	 * (odds table in stateAnte.svelte.ts). Mystery's math key is bonus_mystery. `/__math/costs` reads the same index.
 	 */
 	betModes: {
 		base: { cost: 1.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		base_ante: { cost: 1.4, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		hunt_2: { cost: 2.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		hunt_3: { cost: 3.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		hunt_4: { cost: 4.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		hunt_5: { cost: 5.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		hunt_6: { cost: 18.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
+		ante_2: { cost: 2.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
+		ante_3: { cost: 3.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
+		ante_5: { cost: 5.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
+		ante_10: { cost: 10.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
 		feature_spin: { cost: 60.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		peak_spin: { cost: 1083.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
-		bonus_see: { cost: 127.0, feature: true, buyBonus: true, rtp: 0.963, max_win: 25000.0 },
-		bonus_hear: { cost: 347.0, feature: true, buyBonus: true, rtp: 0.963, max_win: 25000.0 },
-		bonus_mystery: { cost: 399.0, feature: true, buyBonus: true, rtp: 0.963, max_win: 25000.0 },
-		bonus_risky: { cost: 498.0, feature: true, buyBonus: true, rtp: 0.963, max_win: 25000.0 },
+		peak_spin: { cost: 1000.0, feature: true, buyBonus: false, rtp: 0.963, max_win: 25000.0 },
+		bonus_see: { cost: 150.0, feature: true, buyBonus: true, rtp: 0.963, max_win: 25000.0 },
+		bonus_hear: { cost: 250.0, feature: true, buyBonus: true, rtp: 0.963, max_win: 25000.0 },
+		bonus_mystery: { cost: 500.0, feature: true, buyBonus: true, rtp: 0.963, max_win: 25000.0 },
 	},
 	symbols: {
 		MW: { paytable: null, special_properties: ['wild'] },

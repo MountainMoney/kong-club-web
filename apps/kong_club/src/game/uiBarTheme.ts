@@ -24,7 +24,7 @@ export const TURBO_TIER_TINT = {
 /** Brief scale punch when cycling turbo tiers. */
 export const TURBO_TIER_CYCLE_PEAK_SCALE = 1.08;
 
-/** Extra Chance inline BET-column accent (1920×1080 reference px). */
+/** Ante inline BET-column accent (1920×1080 reference px). */
 export const ANTE_LABEL_FILL = 0xffaa33;
 export const ANTE_VALUE_FILL = 0xffc933;
 export const ANTE_ACCENT_FILL = 0xff8800;

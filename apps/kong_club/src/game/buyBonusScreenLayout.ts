@@ -65,7 +65,7 @@ export const BUY_BONUS_BET_BLOCK_GAP = 28;
  */
 export const BUY_BONUS_DESC_H = 84;
 export const BUY_BONUS_IMAGE_H = 228;
-/** Hero trophy fill inside image block (Extra Chance / Mystery). */
+/** Hero trophy fill inside image block (Ante / Mystery). */
 export const BUY_BONUS_HERO_TROPHY_RATIO = 0.96;
 /** Portrait list icon box (trophy cluster / hero art). */
 export const BUY_BONUS_LIST_ICON_BOX_W = 88;

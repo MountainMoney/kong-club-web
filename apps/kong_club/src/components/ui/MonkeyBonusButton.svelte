@@ -4,7 +4,7 @@
 	import { stateBet } from 'state-shared';
 
 	import { uiDisplaySize } from '../../game/uiAssetSizes';
-	import { FEATURE_SPIN_BET_MODE_KEY, ANTE_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY, GAMBLE_BET_MODE_KEY } from '../../game/betModes';
+	import { FEATURE_SPIN_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY, GAMBLE_BET_MODE_KEY, isAnteBetMode } from '../../game/betModes';
 
 	type Props = {
 		size?: number;
@@ -15,7 +15,7 @@
 	const props: Props = $props();
 	const diameter = $derived(props.size ?? 88);
 	const featureToggleActive = $derived(
-		stateBet.activeBetModeKey === ANTE_BET_MODE_KEY ||
+		isAnteBetMode(stateBet.activeBetModeKey) ||
 			stateBet.activeBetModeKey === FEATURE_SPIN_BET_MODE_KEY ||
 			stateBet.activeBetModeKey === PEAK_SPIN_BET_MODE_KEY ||
 			stateBet.activeBetModeKey === GAMBLE_BET_MODE_KEY,

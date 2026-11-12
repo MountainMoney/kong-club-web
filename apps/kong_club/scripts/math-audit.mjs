@@ -15,26 +15,23 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '..');
 const cacheDir = path.resolve(appRoot, '.cache/math-books');
 
-/** Same publish root as vite-plugin-math-books.js (`apps/kong_club/../../../math-sdk/...`). */
-const PUBLISH_DIR = path.resolve(
-	appRoot,
-	'../../../math-sdk/games/kong_club/library/publish_files',
-);
+/** Same publish root as vite-plugin-math-books.js: the vendored math-publish, else the external math-sdk. */
+const VENDORED_PUBLISH_DIR = path.resolve(appRoot, 'math-publish');
+const PUBLISH_DIR = fs.existsSync(path.join(VENDORED_PUBLISH_DIR, 'index.json'))
+	? VENDORED_PUBLISH_DIR
+	: path.resolve(appRoot, '../../../math-sdk/games/kong_club/library/publish_files');
 
 const MODE_COST = {
 	base: 1,
-	base_ante: 1.4,
-	hunt_2: 2,
-	hunt_3: 3,
-	hunt_4: 4,
-	hunt_5: 5,
-	hunt_6: 18,
+	ante_2: 2,
+	ante_3: 3,
+	ante_5: 5,
+	ante_10: 10,
 	feature_spin: 60,
-	peak_spin: 1083,
-	bonus_see: 127,
-	bonus_hear: 347,
-	bonus_mystery: 399,
-	bonus_risky: 498,
+	peak_spin: 1000,
+	bonus_see: 150,
+	bonus_hear: 250,
+	bonus_mystery: 500,
 };
 
 const HARD_FACES = new Set([

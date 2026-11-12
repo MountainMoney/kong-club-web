@@ -26,7 +26,7 @@ import { TOOLBAR_CLOSE_SIZE, TOOLBAR_MENU_W } from '../../game/toolbarMenuTheme'
 	import { insufficientBetIncreaseMessage } from '../../game/socialCopy';
 	import { stateFxLab } from '../../game/fxLab.svelte';
 	import { stateGame } from '../../game/stateGame.svelte';
-	import { FOOTBALL_DEFAULT_BET_MODE_KEY, ANTE_BET_MODE_KEY, FEATURE_SPIN_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY, GAMBLE_BET_MODE_KEY, deactivateToggleBetModes } from '../../game/betModes';
+	import { FOOTBALL_DEFAULT_BET_MODE_KEY, isAnteBetMode, FEATURE_SPIN_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY, GAMBLE_BET_MODE_KEY, deactivateToggleBetModes } from '../../game/betModes';
 	import {
 		isAutoplayDisabled,
 		isBuyFeatureDisabled,
@@ -78,7 +78,7 @@ import { TOOLBAR_CLOSE_SIZE, TOOLBAR_MENU_W } from '../../game/toolbarMenuTheme'
 			: numberToCurrencyString(stateBetDerived.betCost()),
 	);
 	const inFreegame = $derived(stateGame.gameType === 'freegame');
-	const anteActive = $derived(stateBet.activeBetModeKey === ANTE_BET_MODE_KEY);
+	const anteActive = $derived(isAnteBetMode(stateBet.activeBetModeKey));
 	const featureSpinActive = $derived(stateBet.activeBetModeKey === FEATURE_SPIN_BET_MODE_KEY);
 	const peakSpinActive = $derived(stateBet.activeBetModeKey === PEAK_SPIN_BET_MODE_KEY);
 	const gambleActive = $derived(stateBet.activeBetModeKey === GAMBLE_BET_MODE_KEY);
@@ -650,7 +650,7 @@ import { TOOLBAR_CLOSE_SIZE, TOOLBAR_MENU_W } from '../../game/toolbarMenuTheme'
 			</Container>
 		{/if}
 
-		<!-- BET: portrait centers in cluster box; gold value when Extra Chance is on -->
+		<!-- BET: portrait centers in cluster box; gold value when an Ante tier is on -->
 		<Container x={roundPix(isPortraitBar ? betClusterCenterX : betLeftX)} y={textGroupY} zIndex={8}>
 			<Text
 				anchor={{ x: isPortraitBar ? 0.5 : 0, y: 0.5 }}

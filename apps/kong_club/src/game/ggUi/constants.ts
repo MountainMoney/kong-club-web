@@ -245,7 +245,7 @@ export const BONUS_BUY = {
 	// Figma: 45:311: a card the balance cannot cover
 	dimBrightness: 0.5,
 	pips: { width: 20, height: 24, pitch: 22, count: 5, dimBrightness: 0.2, slack: 8 },
-	// Figma: Frame 2147258648 (30:634): Hunt Spins picks its level where the volatility label was
+	// Figma: Frame 2147258648 (30:634): the Ante tier picker sits where the volatility label was
 	slider: {
 		height: 14,
 		alpha: 0.2,
@@ -267,7 +267,14 @@ export const BONUS_BUY = {
 		confirm: { radius: 6 },
 	},
 	titleShadow: { distance: 2, alpha: 0.4 },
-	grid: { x: [269, 735, 1201], wideX: [269, 968], y: [167, 485, 803] },
+	// pairX centres two cards and wideSoloX one wide card on the 1920 stage.
+	grid: {
+		x: [269, 735, 1201],
+		pairX: [502, 968],
+		wideX: [269, 968],
+		wideSoloX: [618.5],
+		y: [167, 485, 803],
+	},
 	/**
 	 * Three GG rows plus the stepper sit below the 1080 playfield.
 	 * The buy screen scales this stage to the window.

@@ -25,18 +25,15 @@
 		showRtp
 			? [
 					modeRtpLine('base', paytableModeLabel('base')),
-					modeRtpLine('base_ante', paytableModeLabel('base_ante')),
+					modeRtpLine('ante_2', 'Ante 2×'),
+					modeRtpLine('ante_3', 'Ante 3×'),
+					modeRtpLine('ante_5', 'Ante 5×'),
+					modeRtpLine('ante_10', 'Ante 10×'),
 					modeRtpLine('feature_spin', paytableModeLabel('feature_spin')),
 					modeRtpLine('peak_spin', paytableModeLabel('peak_spin')),
 					modeRtpLine('bonus_see', paytableModeLabel('bonus_see')),
 					modeRtpLine('bonus_hear', paytableModeLabel('bonus_hear')),
 					modeRtpLine('bonus_mystery', paytableModeLabel('bonus_mystery')),
-					modeRtpLine('bonus_risky', paytableModeLabel('bonus_risky')),
-					modeRtpLine('hunt_2', 'Hunt Spins 2×'),
-					modeRtpLine('hunt_3', 'Hunt Spins 3×'),
-					modeRtpLine('hunt_4', 'Hunt Spins 4×'),
-					modeRtpLine('hunt_5', 'Hunt Spins 5×'),
-					modeRtpLine('hunt_6', 'Hunt Spins 18×'),
 				]
 			: [],
 	);

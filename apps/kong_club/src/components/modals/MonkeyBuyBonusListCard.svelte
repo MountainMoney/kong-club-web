@@ -94,7 +94,7 @@
 					{/each}
 				</div>
 			</div>
-		{:else if props.card.iconLayout.kind === 'extraChance'}
+		{:else if props.card.iconLayout.kind === 'ante'}
 			<div class="hero-stack">
 				<img
 					src={cardArtSrc}

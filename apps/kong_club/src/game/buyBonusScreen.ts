@@ -3,10 +3,12 @@ import { stateMeta } from 'state-shared';
 import {
 	ANTE_BET_MODE_KEY,
 	FEATURE_SPIN_BET_MODE_KEY,
-	extraChanceCostLabel,
+	activeAnteLevel,
+	anteCostLabel,
 	isActivateBetMode,
 } from './betModes';
 import config from './config';
+import { anteModeKeyFor } from './stateAnte.svelte';
 import {
 	BUY_BONUS_CARD_GAP,
 	BUY_BONUS_CARD_W,
@@ -64,7 +66,7 @@ export {
 export type BuyBonusIconLayout =
 	| { kind: 'composite' }
 	| { kind: 'scatter'; count: number }
-	| { kind: 'extraChance' }
+	| { kind: 'ante' }
 	| { kind: 'featureSpin' }
 	| { kind: 'summitSpin' }
 	| { kind: 'mysteryBonus' };
@@ -81,16 +83,20 @@ export type BuyBonusCardDef = {
 
 /**
  * Weighted standard deviation of payout, in base-bet multiples, from the
- * 250k-sim publish LUTs (math-sdk stake_sim_report.json, std_payout_x).
+ * 96.3% publish LUTs (math-publish lookUpTable_<mode>_0.csv, Nov 11 2026 refit;
+ * weighted over the lookup weights, payout / 100).
  * Bands: Low < 50, Medium < 200, High < 1000, Very High >= 1000.
  */
 const MEASURED_PAYOUT_STD: Record<string, number> = {
-	base_ante: 37.23,
-	feature_spin: 135.0,
-	peak_spin: 1463.12,
-	bonus_see: 398.66,
-	bonus_hear: 546.97,
-	bonus_mystery: 4468.38,
+	ante_2: 67.4,
+	ante_3: 119.22,
+	ante_5: 85.36,
+	ante_10: 108.67,
+	feature_spin: 236.61,
+	peak_spin: 1278.58,
+	bonus_see: 238.64,
+	bonus_hear: 544.38,
+	bonus_mystery: 1369.94,
 };
 
 export const volatilityLabelFromStd = (std: number): string => {
@@ -101,7 +107,8 @@ export const volatilityLabelFromStd = (std: number): string => {
 };
 
 export const volatilityForMode = (mode: string): string => {
-	const key = mode === 'hunt' ? 'base' : mode;
+	// The Ante card shows the volatility of the tier in play.
+	const key = mode === ANTE_BET_MODE_KEY ? anteModeKeyFor(activeAnteLevel()) : mode;
 	const std = MEASURED_PAYOUT_STD[key];
 	if (std == null) return '';
 	return volatilityLabelFromStd(std);
@@ -125,9 +132,9 @@ export const BUY_BONUS_CARDS: BuyBonusCardDef[] = [
 	{
 		mode: ANTE_BET_MODE_KEY,
 		title: 'ANTE',
-		description: `Extra Chance. Raises the bonus chance for ${extraChanceCostLabel()} bet. The bar fills at 10.`,
+		description: `Ante. Pick a tier to raise the bonus chance, from ${anteCostLabel(2)} to ${anteCostLabel(10)} bet. The bar fills at 10.`,
 		imageSrc: '/assets/sprites/monkeySymbols/ST.png',
-		iconLayout: { kind: 'extraChance' },
+		iconLayout: { kind: 'ante' },
 		volatility: volatilityForMode(ANTE_BET_MODE_KEY),
 		buttonColor: '#FFE14A',
 	},
@@ -143,7 +150,7 @@ export const BUY_BONUS_CARDS: BuyBonusCardDef[] = [
 	{
 		mode: 'peak_spin',
 		title: 'TRIFECTA SPIN',
-		description: `Each spin costs ${config.betModes.peak_spin.cost}× bet. The whole board starts gold. A connection plays one coin game. It cannot trigger a bonus.`,
+		description: `Each spin costs ${config.betModes.peak_spin.cost}× bet. Half the boards are dead but pay 500×. A live board plays one coin game. It cannot trigger a bonus.`,
 		imageSrc: '/assets/sprites/monkeySymbols/CG.png',
 		iconLayout: { kind: 'summitSpin' },
 		volatility: volatilityForMode('peak_spin'),
@@ -170,7 +177,7 @@ export const BUY_BONUS_CARDS: BuyBonusCardDef[] = [
 	{
 		mode: 'bonus_mystery',
 		title: 'MYSTERY BONUS',
-		description: `Buy Mystery Bonus for ${config.betModes.bonus_mystery.cost}× bet. Guaranteed bonus: 50% See No Evil, 45% Hear No Evil, 5% Speak No Evil.`,
+		description: `Buy Mystery Bonus for ${config.betModes.bonus_mystery.cost}× bet. Guaranteed bonus: 47% See No Evil, 43% Hear No Evil, 10% Speak No Evil.`,
 		imageSrc: '/assets/sprites/monkeySymbols/ST.png',
 		iconLayout: { kind: 'scatter', count: 5 },
 		volatility: volatilityForMode('bonus_mystery'),

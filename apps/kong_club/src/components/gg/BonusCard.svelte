@@ -17,7 +17,7 @@
 		verticalGradient,
 		type RoundRect,
 	} from '../../game/ggUi/shapes';
-	import HuntSlider from './HuntSlider.svelte';
+	import AnteSlider from './AnteSlider.svelte';
 
 	const {
 		x,
@@ -111,7 +111,6 @@
 	const boltY = $derived(
 		offer.slider && L.slider ? L.slider.y + B.slider.height + 16 : L.pips.y,
 	);
-	const huntConfirm = $derived(cut === 'confirm' && Boolean(offer.slider));
 
 	const text = (size: number, fill: number, extra: Record<string, unknown> = {}) => ({
 		fontFamily: UI_FONT_FAMILY,
@@ -172,29 +171,13 @@
 					scale={{ x: prop.scale, y: prop.scale }}
 				/>
 			{/if}
-			{#if huntConfirm}
-				<Graphics
-					draw={(graphics) => {
-						const cx = L.art.x;
-						const cy = L.art.y;
-						graphics.circle(cx, cy, 34).stroke({ width: 7, color: 0xd01212 });
-						graphics.circle(cx, cy, 14).stroke({ width: 6, color: 0xd01212 });
-						graphics.circle(cx, cy, 4).fill(0xd01212);
-						graphics.moveTo(cx - 48, cy).lineTo(cx - 16, cy).stroke({ width: 6, color: 0xd01212 });
-						graphics.moveTo(cx + 16, cy).lineTo(cx + 48, cy).stroke({ width: 6, color: 0xd01212 });
-						graphics.moveTo(cx, cy - 48).lineTo(cx, cy - 16).stroke({ width: 6, color: 0xd01212 });
-						graphics.moveTo(cx, cy + 16).lineTo(cx, cy + 48).stroke({ width: 6, color: 0xd01212 });
-					}}
-				/>
-			{:else}
-				<Sprite
-					key={offer.art}
-					x={art.x}
-					y={art.y}
-					anchor={0.5}
-					scale={{ x: art.scale, y: art.scale }}
-				/>
-			{/if}
+			<Sprite
+				key={offer.art}
+				x={art.x}
+				y={art.y}
+				anchor={0.5}
+				scale={{ x: art.scale, y: art.scale }}
+			/>
 		</Container>
 	</Container>
 
@@ -243,7 +226,15 @@
 	{/if}
 
 	{#if offer.slider && L.slider}
-		<HuntSlider
+		<!-- The tier in play: its price multiple and "1 in N" bonus odds. -->
+		<Text
+			text={offer.slider.caption}
+			x={L.slider.x + L.slider.width / 2}
+			y={L.slider.y - 14}
+			anchor={0.5}
+			style={text(20, C.label)}
+		/>
+		<AnteSlider
 			x={L.slider.x}
 			y={L.slider.y}
 			width={L.slider.width}

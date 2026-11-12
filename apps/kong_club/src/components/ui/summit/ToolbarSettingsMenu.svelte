@@ -64,7 +64,7 @@
 	const rowH = $derived(TOOLBAR_MENU_ROW_H * scale);
 	const iconGap = $derived(TOOLBAR_MENU_I_TO_LABEL * scale);
 	const labelSize = $derived(TOOLBAR_MENU_LABEL_SIZE * scale);
-	const resolvedBonusLabel = $derived(bonusAnteActive ? 'DISABLE EXTRA CHANCE' : bonusLabel);
+	const resolvedBonusLabel = $derived(bonusAnteActive ? 'DISABLE ANTE' : bonusLabel);
 </script>
 
 <div

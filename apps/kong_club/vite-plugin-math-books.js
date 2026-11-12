@@ -10,18 +10,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const MATH_MODES = [
 	'base',
-	'base_ante',
-	'hunt_2',
-	'hunt_3',
-	'hunt_4',
-	'hunt_5',
-	'hunt_6',
+	'ante_2',
+	'ante_3',
+	'ante_5',
+	'ante_10',
 	'feature_spin',
 	'peak_spin',
 	'bonus_see',
 	'bonus_hear',
 	'bonus_mystery',
-	'bonus_risky',
 ];
 
 /** Spec: 500 books per mode until ship. A short forced file is only a stand-in. */

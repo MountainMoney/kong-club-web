@@ -141,7 +141,7 @@ const POWER_BOOK_MODES = [
 	'peak_spin',
 	'bonus_see',
 	'bonus_hear',
-	'base_ante',
+	'ante_5',
 	'base',
 ] as const;
 
@@ -202,7 +202,7 @@ const SPEAK_TRIGGER_STATES = new Set([
 	'start_bonus_speak_no_evil',
 	'organic_bonus_speak_no_evil',
 ]);
-const MADNESS_TRIGGER_MODES = ['bonus_mystery', 'bonus_risky', 'base', 'base_ante'] as const;
+const MADNESS_TRIGGER_MODES = ['bonus_mystery', 'base', 'ante_2', 'ante_3', 'ante_5', 'ante_10'] as const;
 
 const isMadnessTriggerBook = (book: MathBook) => {
 	const reveal = book.events.find((event) => event.type === 'reveal');

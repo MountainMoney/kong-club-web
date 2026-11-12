@@ -100,7 +100,7 @@
 			: props.bonusFeatureSpinActive
 				? 'DISABLE FEATURE SPIN'
 				: props.bonusAnteActive
-					? 'DISABLE EXTRA CHANCE'
+					? 'DISABLE ANTE'
 					: buyBonusLabel(),
 	);
 	const autoActive = $derived(stateBetDerived.hasAutoBetCounter());

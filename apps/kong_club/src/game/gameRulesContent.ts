@@ -1,6 +1,7 @@
 import type { GameRuleData } from 'state-shared';
 
-import config from './config';
+import config, { PEAK_FLOOR_X, PEAK_LIT_MAX, PEAK_LIT_MIN, PEAK_SUMMIT_ONE_IN } from './config';
+import { anteTiersSentence } from './stateAnte.svelte';
 import { shouldDisplayRtp } from './jurisdiction';
 import { coinValueRulesSentence } from './coinFacePools';
 import { isSocialMode, stakeGameDisclaimer } from './socialCopy';
@@ -13,18 +14,15 @@ type BetModeKey = keyof typeof config.betModes;
 
 const MODE_LABELS: Record<BetModeKey, { default: string; social: string }> = {
 	base: { default: 'Base game', social: 'Base game' },
-	base_ante: { default: 'Ante (Extra Chance)', social: 'Ante (Extra Chance)' },
-	hunt_2: { default: 'Hunt Spins 2×', social: 'Hunt Spins 2×' },
-	hunt_3: { default: 'Hunt Spins 3×', social: 'Hunt Spins 3×' },
-	hunt_4: { default: 'Hunt Spins 4×', social: 'Hunt Spins 4×' },
-	hunt_5: { default: 'Hunt Spins 5×', social: 'Hunt Spins 5×' },
-	hunt_6: { default: 'Hunt Spins 18×', social: 'Hunt Spins 18×' },
+	ante_2: { default: 'Ante 2×', social: 'Ante 2×' },
+	ante_3: { default: 'Ante 3×', social: 'Ante 3×' },
+	ante_5: { default: 'Ante 5×', social: 'Ante 5×' },
+	ante_10: { default: 'Ante 10×', social: 'Ante 10×' },
 	feature_spin: { default: 'Feature Spin', social: 'Feature Play' },
 	peak_spin: { default: 'TRIFECTA Spin', social: 'TRIFECTA Play' },
 	bonus_see: { default: 'See No Evil', social: 'See No Evil' },
 	bonus_hear: { default: 'Hear No Evil', social: 'Hear No Evil' },
 	bonus_mystery: { default: 'Mystery Bonus', social: 'Mystery Bonus' },
-	bonus_risky: { default: 'Risky Mystery Bonus', social: 'Risky Mystery Bonus' },
 };
 
 const modeLabel = (modeKey: BetModeKey) =>
@@ -93,12 +91,12 @@ const buildProgressBarSection = (): GameRuleData =>
 	ruleSection(
 		'PROGRESS BAR & BOARD ACTIVATION',
 		isSocialMode()
-			? `The bar sits above the reels. In the base game, Ante and Hunt Spins it fills at 10 connections. In See No Evil and Hear No Evil it fills at 5. Speak No Evil refills the bar full on every play and the fill fades through a rainbow, so every play has one coin game.
+			? `The bar sits above the reels. In the base game and every Ante tier it fills at 10 connections. In See No Evil and Hear No Evil it fills at 5. Speak No Evil refills the bar full on every play and the fill fades through a rainbow, so every play has one coin game.
 
 Only one coin game can play per spin. The bar empties after that coin game. Clusters still pay in a bonus, and they fill the bar. Scatters that land in tumbles count.
 
 On regular base plays, coin values are revealed on bronze, silver and gold tiles. Plain tiles do not flip. ${coinValueRulesSentence(true)}`
-			: `The bar sits above the reels. In the base game, Ante and Hunt Spins it fills at 10 connections. In See No Evil and Hear No Evil it fills at 5. Speak No Evil refills the bar full on every spin and the fill fades through a rainbow, so every spin has one coin game.
+			: `The bar sits above the reels. In the base game and every Ante tier it fills at 10 connections. In See No Evil and Hear No Evil it fills at 5. Speak No Evil refills the bar full on every spin and the fill fades through a rainbow, so every spin has one coin game.
 
 Only one coin game can play per spin. The bar empties after that coin game. Clusters still pay in a bonus, and they fill the bar. Scatters that land in tumbles count.
 
@@ -109,16 +107,16 @@ const buildFeatureSpinSection = (): GameRuleData =>
 	ruleSection(
 		isSocialMode() ? 'FEATURE PLAY' : 'FEATURE SPIN',
 		isSocialMode()
-			? `Toggle Feature Play from the bonus menu (${config.betModes.feature_spin.cost}× play amount per play). Every play lands at least one connection, or a tumble chain. It cannot start a bonus. Ante, Hunt Spins, Feature Play and TRIFECTA are mutually exclusive: only one can be on.`
-			: `Toggle Feature Spin from the bonus menu (${config.betModes.feature_spin.cost}× bet per spin). Every spin lands at least one connection, or a tumble chain. It cannot trigger a bonus. Ante, Hunt Spins, Feature Spin and TRIFECTA are mutually exclusive: only one can be on.`,
+			? `Toggle Feature Play from the bonus menu (${config.betModes.feature_spin.cost}× play amount per play). Every play lands at least one connection, or a tumble chain. It cannot start a bonus. An Ante tier, Feature Play and TRIFECTA are mutually exclusive: only one can be on.`
+			: `Toggle Feature Spin from the bonus menu (${config.betModes.feature_spin.cost}× bet per spin). Every spin lands at least one connection, or a tumble chain. It cannot trigger a bonus. An Ante tier, Feature Spin and TRIFECTA are mutually exclusive: only one can be on.`,
 	);
 
 const buildPeakSpinSection = (): GameRuleData =>
 	ruleSection(
 		'TRIFECTA SPIN',
 		isSocialMode()
-			? `Toggle TRIFECTA from the bonus menu (${config.betModes.peak_spin.cost}× play amount per play). Every cell starts gold. When the board connects, one coin game plays. It cannot start a bonus.`
-			: `Toggle TRIFECTA from the bonus menu (${config.betModes.peak_spin.cost}× bet per spin). Every cell starts gold. When the board connects, one coin game plays. It cannot trigger a bonus.`,
+			? `Toggle TRIFECTA from the bonus menu (${config.betModes.peak_spin.cost}× play amount per play). Half of all plays are dead boards and still award ${PEAK_FLOOR_X}×. A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and plays one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} plays is a Summit board with the richest prizes. The most a play can award is ${RULES_MAX_WIN_X}×. It cannot start a bonus.`
+			: `Toggle TRIFECTA from the bonus menu (${config.betModes.peak_spin.cost}× bet per spin). Half of all spins are dead boards and still award ${PEAK_FLOOR_X}×. A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and spins one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} spins is a Summit board with the richest prizes. The most a spin can award is ${RULES_MAX_WIN_X}×. It cannot trigger a bonus.`,
 	);
 
 const buildScatterSection = (): GameRuleData =>
@@ -134,9 +132,9 @@ During See No Evil, 4 scatters upgrade the bonus to Hear No Evil and add 4 plays
 During Hear No Evil, 5 scatters upgrade the bonus to Speak No Evil and add 4 plays. Current ranks are kept.
 Retriggers: 2 scatters add 2 plays, 3 or more scatters add 4 plays. There is no cap on total plays.
 
-Ante (${config.betModes.base_ante.cost}×, Extra Chance) raises the bonus chance. Hunt Spins is a slider at ${config.betModes.hunt_2.cost}× / ${config.betModes.hunt_3.cost}× / ${config.betModes.hunt_4.cost}× / ${config.betModes.hunt_5.cost}× / ${config.betModes.hunt_6.cost}×. Higher stops raise the bonus chance. The bar still fills at 10. Only one of Ante, Hunt, Feature Play and TRIFECTA can be on.
+${anteTiersSentence(true)} The bar still fills at 10. Only one of Ante, Feature Play and TRIFECTA can be on.
 
-Buys: See No Evil (${config.betModes.bonus_see.cost}×), Hear No Evil (${config.betModes.bonus_hear.cost}×), Mystery Bonus (${config.betModes.bonus_mystery.cost}×: 50% See, 45% Hear, 5% Speak No Evil), Risky Mystery Bonus (${config.betModes.bonus_risky.cost}×: 50% nothing, 40% Hear, 10% Speak No Evil).
+Buys: See No Evil (${config.betModes.bonus_see.cost}×), Hear No Evil (${config.betModes.bonus_hear.cost}×), Mystery Bonus (${config.betModes.bonus_mystery.cost}×: 47% See, 43% Hear, 10% Speak No Evil).
 
 In the base game, tiles return to plain when the play ends. Nothing carries to the next play.`
 			: `Stone tablet scatters do not pay. They start a ${RULES_FREE_SPINS}-spin bonus. Scatters that land in tumbles count. A bonus ends immediately at ${RULES_MAX_WIN_X}×.
@@ -148,9 +146,9 @@ During See No Evil, 4 scatters upgrade the bonus to Hear No Evil and add 4 spins
 During Hear No Evil, 5 scatters upgrade the bonus to Speak No Evil and add 4 spins. Current ranks are kept.
 Retriggers: 2 scatters add 2 spins, 3 or more scatters add 4 spins. There is no cap on total spins.
 
-Ante (${config.betModes.base_ante.cost}×, Extra Chance) raises the bonus chance. Hunt Spins is a slider at ${config.betModes.hunt_2.cost}× / ${config.betModes.hunt_3.cost}× / ${config.betModes.hunt_4.cost}× / ${config.betModes.hunt_5.cost}× / ${config.betModes.hunt_6.cost}×. Higher stops raise the bonus chance. The bar still fills at 10. Only one of Ante, Hunt, Feature Spin and TRIFECTA can be on.
+${anteTiersSentence()} The bar still fills at 10. Only one of Ante, Feature Spin and TRIFECTA can be on.
 
-Buys: See No Evil (${config.betModes.bonus_see.cost}×), Hear No Evil (${config.betModes.bonus_hear.cost}×), Mystery Bonus (${config.betModes.bonus_mystery.cost}×: 50% See, 45% Hear, 5% Speak No Evil), Risky Mystery Bonus (${config.betModes.bonus_risky.cost}×: 50% nothing, 40% Hear, 10% Speak No Evil).
+Buys: See No Evil (${config.betModes.bonus_see.cost}×), Hear No Evil (${config.betModes.bonus_hear.cost}×), Mystery Bonus (${config.betModes.bonus_mystery.cost}×: 47% See, 43% Hear, 10% Speak No Evil).
 
 In the base game, tiles return to plain when the spin ends. Nothing carries to the next spin.`,
 	);

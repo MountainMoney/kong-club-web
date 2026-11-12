@@ -24,18 +24,15 @@ const PLAY_ROWS = 5;
 
 const MODES = [
 	'base',
-	'base_ante',
-	'hunt_2',
-	'hunt_3',
-	'hunt_4',
-	'hunt_5',
-	'hunt_6',
+	'ante_2',
+	'ante_3',
+	'ante_5',
+	'ante_10',
 	'feature_spin',
 	'peak_spin',
 	'bonus_see',
 	'bonus_hear',
 	'bonus_mystery',
-	'bonus_risky',
 ];
 
 const cellName = (cell) => (cell && typeof cell === 'object' ? String(cell.name || '') : '');

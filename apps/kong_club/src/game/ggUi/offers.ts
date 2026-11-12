@@ -1,13 +1,11 @@
-import config from '../config';
+import config, { PEAK_FLOOR_X, PEAK_LIT_MAX, PEAK_LIT_MIN, PEAK_SUMMIT_ONE_IN } from '../config';
 import {
 	ANTE_BET_MODE_KEY,
 	FEATURE_SPIN_BET_MODE_KEY,
 	GAMBLE_BET_MODE_KEY,
-	HUNT_BET_MODE_KEY,
 	PEAK_SPIN_BET_MODE_KEY,
-	RISKY_MYSTERY_BET_MODE_KEY,
 	SPEAK_NO_EVIL_TITLE,
-	activeHuntLevel,
+	activeAnteLevel,
 	formatCostMultiplier,
 } from '../betModes';
 import {
@@ -17,7 +15,14 @@ import {
 	volatilityStarCount,
 } from '../buyBonusScreen';
 import { bonusDescriptionCopy, paytableModeLabel, type PaytableModeKey } from '../socialCopy';
-import { HUNT_LEVELS, huntOddsLine, stateHunt, statePublishedCosts } from '../stateHunt.svelte';
+import {
+	ANTE_LEVELS,
+	anteCost,
+	anteOddsLine,
+	anteOneInLine,
+	stateAnte,
+	statePublishedCosts,
+} from '../stateAnte.svelte';
 import { BONUS_BUY } from './constants';
 
 export type CardCut = 'desktop' | 'wide' | 'mobile' | 'confirm';
@@ -40,8 +45,11 @@ export type BonusOffer = {
 	volatility: string;
 	/** Cost multiplier. Cash price is this times the current bet. */
 	price: number;
-	/** Hunt Spins. Level is 1-based. Labels are the bet multipliers, e.g. 2×. */
-	slider?: { level: number; levels: number; labels: string[] };
+	/**
+	 * The Ante tier picker. Level is 1-based. Labels are the bet multipliers, e.g. 2×.
+	 * Caption is the line under the title: the selected tier's price and "1 in N" bonus odds.
+	 */
+	slider?: { level: number; levels: number; labels: string[]; caption: string };
 	lettering?: string;
 	prop?: { key: string; spot: Partial<Record<CardCut, ArtSpot>> };
 };
@@ -82,19 +90,17 @@ type OfferSeed = {
 	slider?: BonusOffer['slider'];
 };
 
-const huntLabels = () => HUNT_LEVELS.map((level) => times(config.betModes[`hunt_${level}`].cost));
+const anteLabels = () => ANTE_LEVELS.map((level) => times(anteCost(level)));
 
 const offerSeeds = (): OfferSeed[] => {
-	const huntLevel = activeHuntLevel();
-	const huntIndex = HUNT_LEVELS.indexOf(huntLevel);
-	const ante = config.betModes.base_ante.cost;
+	const anteLevel = activeAnteLevel();
+	const anteIndex = ANTE_LEVELS.indexOf(anteLevel);
+	const ante = anteCost(anteLevel);
 	const feature = config.betModes.feature_spin.cost;
 	const peak = config.betModes.peak_spin.cost;
 	const see = config.betModes.bonus_see.cost;
 	const hear = config.betModes.bonus_hear.cost;
 	const mystery = config.betModes.bonus_mystery.cost;
-	const risky = config.betModes.bonus_risky.cost;
-	const hunt = config.betModes[`hunt_${huntLevel}`].cost;
 	return [
 		{
 			id: ANTE_BET_MODE_KEY,
@@ -102,23 +108,14 @@ const offerSeeds = (): OfferSeed[] => {
 			artSize: { width: 512, height: 512 },
 			theme: 'Lobby',
 			title: 'Ante',
-			body: `Extra Chance. Raises bonus odds for ${times(ante)} bet.`,
-			detail: `Stays on until you turn it off. Only one of Ante, Hunt, Feature Spin and Trifecta can be on. Extra Chance costs ${times(ante)} bet and raises the chance of a bonus. The bar fills at 10.`,
+			body: `Pick a tier: ${times(anteCost(ANTE_LEVELS[0]))} to ${times(anteCost(ANTE_LEVELS[ANTE_LEVELS.length - 1]))} bet for more bonus chances. Bonus ${anteOneInLine(anteLevel)} spins at ${times(ante)}.`,
+			detail: `Stays on until you turn it off. Only one of Ante, Feature Spin and Trifecta can be on. ${anteOddsLine(anteLevel)} The bar fills at 10.`,
 			price: ante,
-		},
-		{
-			id: HUNT_BET_MODE_KEY,
-			art: 'ST',
-			artSize: { width: 512, height: 512 },
-			theme: 'Hear',
-			title: 'Hunt Spins',
-			body: `${times(config.betModes.hunt_2.cost)}–${times(config.betModes.hunt_6.cost)} cost with more exclusive bonus access.`,
-			detail: huntOddsLine(huntLevel),
-			price: hunt,
 			slider: {
-				level: huntIndex + 1,
-				levels: HUNT_LEVELS.length,
-				labels: huntLabels(),
+				level: anteIndex + 1,
+				levels: ANTE_LEVELS.length,
+				labels: anteLabels(),
+				caption: `${times(ante)} · BONUS ${anteOneInLine(anteLevel).toUpperCase()}`,
 			},
 		},
 		{
@@ -135,8 +132,8 @@ const offerSeeds = (): OfferSeed[] => {
 			art: 'monkeyMascot',
 			artSize: { width: 662, height: 903 },
 			theme: 'Peak',
-			body: 'The whole board starts gold. A connection plays one coin game.',
-			detail: `Each spin costs ${times(peak)} bet. Every cell starts gold. When the board connects, one coin game plays. It cannot trigger a bonus.`,
+			body: `Half the boards are dead but pay ${PEAK_FLOOR_X}×. A live board plays one coin game.`,
+			detail: `Each spin costs ${times(peak)} bet. Half of all boards are dead and still pay ${PEAK_FLOOR_X}× (half the price back). A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and plays one coin game on them. About 1 in ${PEAK_SUMMIT_ONE_IN} spins is a Summit board with the richest prizes. The most a spin pays is 25,000×. It cannot trigger a bonus.`,
 			price: peak,
 		},
 		{
@@ -162,37 +159,28 @@ const offerSeeds = (): OfferSeed[] => {
 			art: 'seeMonkey',
 			artSize: { width: 819, height: 1024 },
 			theme: 'See',
-			body: `Guaranteed bonus. 50% See, 45% Hear, 5% ${SPEAK_NO_EVIL_TITLE}.`,
-			detail: `Buy Mystery Bonus for ${times(mystery)} bet. You always enter a bonus: 50% See No Evil, 45% Hear No Evil, 5% ${SPEAK_NO_EVIL_TITLE}. Direct ${SPEAK_NO_EVIL_TITLE} pays at least 1,000×.`,
+			body: `Guaranteed bonus. 47% See, 43% Hear, 10% ${SPEAK_NO_EVIL_TITLE}.`,
+			detail: `Buy Mystery Bonus for ${times(mystery)} bet. You always enter a bonus: 47% See No Evil, 43% Hear No Evil, 10% ${SPEAK_NO_EVIL_TITLE}. Direct ${SPEAK_NO_EVIL_TITLE} pays at least 1,000×.`,
 			price: mystery,
-		},
-		{
-			id: RISKY_MYSTERY_BET_MODE_KEY,
-			art: 'speakMonkey',
-			artSize: { width: 819, height: 1024 },
-			theme: 'Gamble',
-			title: 'Risky Mystery',
-			body: `50% nothing, 40% Hear No Evil, 10% ${SPEAK_NO_EVIL_TITLE}.`,
-			detail: `Buy Risky Mystery Bonus for ${times(risky)} bet. 50% dead spin, 40% Hear No Evil, 10% ${SPEAK_NO_EVIL_TITLE}. Direct ${SPEAK_NO_EVIL_TITLE} pays at least 1,000×.`,
-			price: risky,
 		},
 	];
 };
 
 /**
- * Mystery and the big buys sit on the top row. Ante and Hunt are the wide
- * modifier row underneath. Only one toggle is on at a time.
+ * The three buys sit on the top row, Feature Spin and Trifecta under them, and the single Ante
+ * (with its tier picker) is the wide modifier row at the bottom. Only one toggle is on at a time.
+ * A row with fewer cards than the grid has columns is centred (see `count` below).
  */
 const GRID: { ids: string[]; wide: boolean }[] = [
-	{ ids: [GAMBLE_BET_MODE_KEY, RISKY_MYSTERY_BET_MODE_KEY, 'bonus_hear'], wide: false },
-	{ ids: ['bonus_see', FEATURE_SPIN_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY], wide: false },
-	{ ids: [ANTE_BET_MODE_KEY, HUNT_BET_MODE_KEY], wide: true },
+	{ ids: ['bonus_see', 'bonus_hear', GAMBLE_BET_MODE_KEY], wide: false },
+	{ ids: [FEATURE_SPIN_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY], wide: false },
+	{ ids: [ANTE_BET_MODE_KEY], wide: true },
 ];
 
 export const slotOf = (offer: BonusOffer) => {
 	const row = GRID.findIndex((entry) => entry.ids.includes(offer.id));
 	const entry = GRID[row];
-	return { row, column: entry.ids.indexOf(offer.id), wide: entry.wide };
+	return { row, column: entry.ids.indexOf(offer.id), wide: entry.wide, count: entry.ids.length };
 };
 
 const tuneArt = (id: string, spot: BonusOffer['artSpot']) => {
@@ -212,15 +200,15 @@ const tuneArt = (id: string, spot: BonusOffer['artSpot']) => {
 
 export const bonusOffers = (): BonusOffer[] => {
 	// Re-read when the slider moves or published costs arrive.
-	void stateHunt.level;
+	void stateAnte.level;
 	void statePublishedCosts.revision;
 	return offerSeeds().map((seed) => {
 		const measured = volatilityForMode(seed.id);
 		const volatility = measured ? volatilityCaps(measured) : '';
-		const modeKey = seed.id === HUNT_BET_MODE_KEY ? undefined : (seed.id as PaytableModeKey);
+		const modeKey = seed.id === ANTE_BET_MODE_KEY ? undefined : (seed.id as PaytableModeKey);
 		return {
 			id: seed.id,
-			kind: seed.id === HUNT_BET_MODE_KEY ? 'activate' : buyBonusCardActionKind(seed.id),
+			kind: seed.id === ANTE_BET_MODE_KEY ? 'activate' : buyBonusCardActionKind(seed.id),
 			art: seed.art,
 			artSpot: tuneArt(seed.id, spots(seed.artSize.width, seed.artSize.height)),
 			backdrop: backdrop(seed.theme),

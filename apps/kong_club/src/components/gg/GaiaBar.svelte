@@ -14,7 +14,7 @@
 	import { getSpinSpeedDisplayTier } from '../../game/spinSpeed.svelte';
 	import { isAutoplayDisabled, isSpinSpeedControlDisabled } from '../../game/jurisdiction';
 	import { isActivateBetMode } from '../../game/betModes';
-	import { huntLevelFromModeKey } from '../../game/stateHunt.svelte';
+	import { anteLevelFromModeKey } from '../../game/stateAnte.svelte';
 	import {
 		freeSpinProgressLabel,
 		freeSpinsToolbarLabel,
@@ -128,8 +128,8 @@
 	const modeOn = $derived(isActivateBetMode(stateBet.activeBetModeKey));
 	const betLabel = $derived.by(() => {
 		if (!modeOn) return toolbarLabel('bet');
-		const huntLevel = huntLevelFromModeKey(stateBet.activeBetModeKey);
-		if (huntLevel) return `HUNT SPINS ${huntLevel}`;
+		const anteLevel = anteLevelFromModeKey(stateBet.activeBetModeKey);
+		if (anteLevel) return `ANTE ${anteLevel}×`;
 		const key = stateBet.activeBetModeKey as PaytableModeKey;
 		return paytableModeLabel(key).toUpperCase();
 	});
