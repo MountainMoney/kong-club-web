@@ -1,5 +1,7 @@
 <script lang="ts">
 	import * as PIXI from 'pixi.js';
+	import { Tween } from 'svelte/motion';
+	import { cubicOut } from 'svelte/easing';
 	import { BackdropBlurFilter } from 'pixi-filters';
 	import { Container, Graphics, Rectangle, Sprite, Text } from 'pixi-svelte';
 	import { stateBet, stateConfig, stateModal } from 'state-shared';
@@ -18,6 +20,8 @@
 	import { buyBonusActionLabel } from '../../game/socialCopy';
 	import BonusCard from './BonusCard.svelte';
 	import UiChip from './UiChip.svelte';
+	import { isFxLabEnabled } from '../../game/debugHud.svelte';
+	import { previewForceBonusMadnessSpin } from '../../game/fxLabPreview';
 
 	const context = getContext();
 	const canvasSizes = () => context.stateLayoutDerived.canvasSizes();
@@ -27,6 +31,20 @@
 	};
 
 	const open = $derived(stateModal.modal?.name === 'buyBonus');
+	/**
+	 * VA2 (Nov 17): the menu fades in and out instead of popping. It stays mounted (but takes no
+	 * input) until the fade-out ends.
+	 */
+	const MENU_FADE_IN_MS = 200;
+	const MENU_FADE_OUT_MS = 160;
+	const menuAlpha = new Tween(0);
+	$effect(() => {
+		void menuAlpha.set(open ? 1 : 0, {
+			duration: open ? MENU_FADE_IN_MS : MENU_FADE_OUT_MS,
+			easing: cubicOut,
+		});
+	});
+	const mounted = $derived(open || menuAlpha.current > 0.001);
 	let confirming = $state<BonusOffer | null>(null);
 
 	$effect(() => {
@@ -39,6 +57,16 @@
 	const close = () => {
 		confirming = null;
 		stateModal.modal = null;
+	};
+
+	/**
+	 * VA1 (Nov 17): debug-only 5-scatter buy straight into Speak No Evil. Local dev / Vite DEV
+	 * with `?debug=true` only (same gate as the FX Lab), never in the Stake build.
+	 */
+	const debugSpeakBuy = isFxLabEnabled();
+	const buySpeakDebug = () => {
+		close();
+		void previewForceBonusMadnessSpin();
 	};
 
 	let confirmInFlight = $state(false);
@@ -217,9 +245,11 @@
 {/snippet}
 
 <Container
-	visible={open}
+	visible={mounted}
+	alpha={menuAlpha.current}
 	zIndex={200}
-	eventMode="static"
+	eventMode={open ? 'static' : 'none'}
+	interactiveChildren={open}
 	onpointerdown={(event) => {
 		if (layout.compact) drag = { from: event.global.y, scroll: offset };
 	}}
@@ -233,7 +263,7 @@
 	onpointerupoutside={endDrag}
 	onwheel={(event) => scrollTo(offset + event.deltaY)}
 >
-	{#if open}
+	{#if mounted}
 		<Container filters={[pageBlur]}>
 			<Rectangle
 				width={canvasSizes().width}
@@ -349,6 +379,18 @@
 				plate
 				onpress={() => (confirming ? (confirming = null) : close())}
 			/>
+			{#if debugSpeakBuy && !confirming}
+				<UiChip
+					label="DEBUG · BUY SPEAK (5 ST)"
+					x={-260}
+					y={BONUS_BUY.close.size + 16}
+					width={300}
+					height={52}
+					radius={12}
+					plate
+					onpress={buySpeakDebug}
+				/>
+			{/if}
 		</Container>
 	{/if}
 </Container>

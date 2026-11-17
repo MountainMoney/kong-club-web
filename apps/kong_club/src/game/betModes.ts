@@ -438,7 +438,7 @@ export function initKongClubBetModes() {
 				title: `${SUMMIT_SPIN_TITLE} (${formatCostMultiplier(config.betModes.peak_spin.cost)}×)`,
 				button: SUMMIT_SPIN_LABEL,
 				parent: 'base',
-				description: `Each spin costs ${formatCostMultiplier(config.betModes.peak_spin.cost)}× bet. Half of the boards are dead and still pay at least 500×. A live board has 16 to 20 of 30 tiles lit and plays one coin game. It cannot trigger a bonus.`,
+				description: `Each spin costs ${formatCostMultiplier(config.betModes.peak_spin.cost)}× bet. Half of the boards are dead and pay nothing. On a live board every tile turns into gold and silver coins and plays one coin game. It cannot trigger a bonus.`,
 			}),
 			modeEntry('bonus_see', {
 				type: 'buy',

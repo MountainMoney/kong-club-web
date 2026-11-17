@@ -3,7 +3,11 @@
 
 	export type EmitterEventFreeSpinIntro =
 		| { type: 'freeSpinIntroShow'; tier?: number }
-		| { type: 'freeSpinIntroHide' }
+		/**
+		 * beforeOpen runs once the card is out and the cover is at full, just before the
+		 * curtain opens: the caller switches to the bonus UI there (VA1: UI already on screen).
+		 */
+		| { type: 'freeSpinIntroHide'; beforeOpen?: () => void }
 		| { type: 'freeSpinIntroSkip' }
 		| { type: 'freeSpinIntroUpdate'; totalFreeSpins: number; tier?: number }
 		/**
@@ -76,6 +80,8 @@
 	const playfieldTween = new Tween(1);
 	const bgTween = new Tween(0);
 	const overlayTween = new Tween(0);
+	/** VA1: GG foliage `exit` clip (0.47 s) plays as the card fades out. */
+	let foliageExiting = $state(false);
 	/** GG `Zg`: the continue prompt's own fade. */
 	const ctaTween = new Tween(0);
 	let introTweensSynced = false;
@@ -325,6 +331,7 @@
 
 	const fadePresentationIn = async (tier: number) => {
 		stateBonusIntro.tier = tier;
+		foliageExiting = false;
 
 		if (assetsReadyUnderBlack()) {
 			playfieldTween.set(stateBonusIntro.playfieldAlpha, { duration: 0 });
@@ -358,10 +365,12 @@
 	 */
 	const fadePresentationOut = async (options?: {
 		openCurtain?: boolean;
+		beforeOpen?: () => void;
 		/** Upgrade card: 'inQuad' so the cover only reaches full right at the look switch. */
 		coverEasing?: 'outCubic' | 'inQuad';
 	}) => {
 		const openCurtain = options?.openCurtain ?? true;
+		foliageExiting = true;
 		const outMs = bonusScreenAnimMs(GG_INTRO_CARD.contentOutMs);
 		await Promise.all([
 			overlayTween.set(0, { duration: outMs, easing: ggEaseOutCubic }),
@@ -377,12 +386,15 @@
 		playfieldTween.set(1, { duration: 0 });
 		stateBonusIntro.playfieldAlpha = 1;
 		resetBonusIntroPresentation();
-		if (openCurtain) await context.eventEmitter.broadcastAsync({ type: 'blackScreenFadeOut' });
+		if (openCurtain) {
+			options?.beforeOpen?.();
+			await context.eventEmitter.broadcastAsync({ type: 'blackScreenFadeOut' });
+		}
 	};
 
-	const resetIntro = async () => {
+	const resetIntro = async (beforeOpen?: () => void) => {
 		if (show) {
-			await fadePresentationOut();
+			await fadePresentationOut({ beforeOpen });
 		} else {
 			// Not on screen (buy entry, error reset): just clear, no curtain moves.
 			overlayTween.set(0, { duration: 0 });
@@ -407,8 +419,8 @@
 			content = bonusIntroContentForTier(e.tier);
 			show = true;
 		},
-		freeSpinIntroHide: async () => {
-			await resetIntro();
+		freeSpinIntroHide: async (e) => {
+			await resetIntro(e.beforeOpen);
 		},
 		freeSpinIntroSkip: () => oncomplete(),
 		freeSpinIntroUpdate: async (e) => {
@@ -451,7 +463,8 @@
 		<!-- GG foliage frame, mounted before the texts so it stays behind them. -->
 		<!-- GG: the cinematic foliage rig sits at full alpha for the whole card (it is covered and
 		     uncovered with the backdrop), so it is not tied to the content fade. -->
-		<GgFoliage variant="bonusIntro" alpha={1} play={true} />
+		<!-- VA1: the foliage plays its exit (goes out) as the card leaves, under the fade. -->
+		<GgFoliage variant="bonusIntro" alpha={1} play={true} exiting={foliageExiting} />
 		<MainContainer>
 			<Container
 				x={layout.x}

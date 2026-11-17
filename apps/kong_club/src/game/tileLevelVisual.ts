@@ -136,14 +136,16 @@ export const TIER_CELL_STYLE: Record<
 		wellTop: 0x9a5c28,
 		wellBottom: 0x5a3414,
 	},
+	// VA1 2:23 "gray box": was a flat grey-to-purple well. Now bright chrome silver,
+	// polished frame and a cool steel bottom, so it reads as a metal plaque like bronze/gold.
 	silver: {
-		fill: 0x8a96a4,
-		alpha: 0.95,
-		glow: 0xd4dce4,
-		rim: 0xeef2f6,
-		frame: 0xb4c0cc,
-		wellTop: 0x8c98a6,
-		wellBottom: 0x4d4759,
+		fill: 0xa9b4c2,
+		alpha: 1,
+		glow: 0xe6edf5,
+		rim: 0xf6f9fc,
+		frame: 0xdde4ec,
+		wellTop: 0xc9d2dd,
+		wellBottom: 0x5f6b7b,
 	},
 	gold: {
 		fill: 0xb08c32,

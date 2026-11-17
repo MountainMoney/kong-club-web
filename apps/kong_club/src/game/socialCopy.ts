@@ -1,7 +1,7 @@
 import { stateConfig, stateMeta, stateUrlDerived } from 'state-shared';
 
 import { coinValueRulesSentence } from './coinFacePools';
-import config, { PEAK_FLOOR_X, PEAK_LIT_MAX, PEAK_LIT_MIN, PEAK_SUMMIT_ONE_IN } from './config';
+import config, { PEAK_LIT_MAX, PEAK_SUMMIT_MIN_X, PEAK_SUMMIT_ONE_IN } from './config';
 
 /** Stake social / Stake.us copy mode. */
 export const isSocialMode = () =>
@@ -209,8 +209,8 @@ const PAYTABLE_COPY = {
 			'MULTI (XM): rare Board Activation prize. Multiplies coin faces on the 8 adjacent tiles (×2 / ×3 / ×4 / ×5 / ×10 / ×20). The MULTI itself does not award a value.',
 	},
 	peakSpin: {
-		default: `TRIFECTA Spin (${config.betModes.peak_spin.cost}×): half of the boards are dead and still pay ${PEAK_FLOOR_X}×. A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and plays one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} spins is a Summit board. It cannot trigger a bonus.`,
-		social: `TRIFECTA Play (${config.betModes.peak_spin.cost}×): half of the boards are dead and still award ${PEAK_FLOOR_X}×. A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and plays one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} plays is a Summit board. It cannot start a bonus.`,
+		default: `TRIFECTA Spin (${config.betModes.peak_spin.cost}×): half of the boards are dead and pay nothing. On a live board all ${PEAK_LIT_MAX} tiles turn into coins and play one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} spins is a Summit board (at least ${PEAK_SUMMIT_MIN_X.toLocaleString('en-US')}×). It cannot trigger a bonus.`,
+		social: `TRIFECTA Play (${config.betModes.peak_spin.cost}×): half of the boards are dead and award nothing. On a live board all ${PEAK_LIT_MAX} tiles turn into coins and play one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} plays is a Summit board (at least ${PEAK_SUMMIT_MIN_X.toLocaleString('en-US')}×). It cannot start a bonus.`,
 	},
 	collectorPower: {
 		default:

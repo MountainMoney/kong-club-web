@@ -251,8 +251,11 @@
 		/>
 	{/if}
 	{#if fontReady}
-		<!-- GG draws the total win screen above its scene curtain, so the banner exit plays over it. -->
-		<MainContainer zIndex={zIndexes.blackScreen + 1}>
+		<!-- GG draws the total win screen above its scene curtain, so the banner exit plays over it.
+		     The zIndex sits on this outer Container: MainContainer applies its own zIndex to an inner
+		     child, which left the label + amount at z 0 under the 60% scrim (VA1 0:41, "should not dim"). -->
+		<Container zIndex={zIndexes.blackScreen + 1}>
+		<MainContainer>
 			<Container
 				x={layout.x}
 				y={layout.y}
@@ -290,6 +293,7 @@
 				/>
 			</Container>
 		</MainContainer>
+		</Container>
 	{/if}
 
 	{#if stage === 'waiting' && promptTween.current > 0.02}

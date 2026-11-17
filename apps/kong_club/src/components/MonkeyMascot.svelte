@@ -20,9 +20,13 @@
 	const mainLayout = $derived(context.stateLayoutDerived.mainLayout());
 	const canvasSizes = $derived(context.stateLayoutDerived.canvasSizes());
 	const board = $derived(context.stateGameDerived.boardLayout());
-	const visible = $derived(isMonkeyMascotVisible(context.stateLayoutDerived.layoutType()));
-	const mascotLayout = $derived(getMonkeyMascotLayout(mainLayout, board, canvasSizes));
 	const portrait = $derived(canvasSizes.height > canvasSizes.width * 1.05);
+	// Portrait needs the board to place the mascot under the grid. Without it the layout
+	// falls back to the desktop stump seat, which lands on top of the board on phones.
+	const visible = $derived(
+		isMonkeyMascotVisible(context.stateLayoutDerived.layoutType()) && (!portrait || Boolean(board)),
+	);
+	const mascotLayout = $derived(getMonkeyMascotLayout(mainLayout, board, canvasSizes));
 	/** Stump nudge seats the desktop pose. Portrait is centered in the pocket, like GG. */
 	const seatNudge = $derived(portrait ? { x: 0, y: 0 } : MONKEY_MASCOT.spineNudge);
 	const z = $derived(

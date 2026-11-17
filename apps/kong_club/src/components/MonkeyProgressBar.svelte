@@ -117,20 +117,47 @@
 		};
 	});
 
-	const drawFillSparks = $derived.by(() => {
-		const live = view.sparks;
+	/**
+	 * VA1 (Nov 17): Trifecta bar is a clean metal fill, gold while it slides up and red if it
+	 * misses, with one soft light sweep (no sparks / "bubbling"). Drawn as solid bands, top to
+	 * bottom (light to deep), so it reads as polished metal at any bar height.
+	 */
+	const GOLD_BANDS = [0xfff1b0, 0xffdb5c, 0xffc62e, 0xf0a818, 0xc98400] as const;
+	const RED_BANDS = [0xff9a8c, 0xff5440, 0xf0301e, 0xc81c10, 0x8a0c06] as const;
+
+	const drawMetalFill = $derived.by(() => {
+		const w = view.trackW * view.fillVisual;
+		const h = view.trackH;
+		const red = view.dumpRed;
 		const phase = view.barPhase;
 		return (g: import('pixi.js').Graphics) => {
 			g.clear();
-			for (const spark of live) {
-				const twinkle = 0.62 + 0.38 * Math.sin(phase * Math.PI * 2 + spark.x * 0.35);
-				const alpha = Math.max(0, spark.life) * twinkle * (spark.bright ? 1 : 0.8);
-				if (alpha <= 0.02) continue;
-				g.circle(spark.x, spark.y, spark.r);
-				g.fill({ color: spark.color, alpha });
+			if (w <= 0 || h <= 0) return;
+			const bands = red ? RED_BANDS : GOLD_BANDS;
+			const bandH = h / bands.length;
+			bands.forEach((color, i) => {
+				g.rect(0, i * bandH, w, bandH + 0.5);
+				g.fill({ color });
+			});
+			// Top gloss line.
+			g.rect(0, h * 0.12, w, Math.max(1, h * 0.14));
+			g.fill({ color: 0xffffff, alpha: red ? 0.18 : 0.32 });
+			if (red) return;
+			// One soft light sweep travelling along the gold, every barPhase cycle (1.8 s).
+			const band = Math.max(h * 1.6, 18);
+			const x = -band + (w + band * 2) * phase;
+			for (let i = 0; i < 6; i += 1) {
+				const t = i / 5;
+				const bw = band * (1 - t * 0.8);
+				const bx = Math.max(0, x - bw / 2);
+				const right = Math.min(w, x + bw / 2);
+				if (right <= bx) continue;
+				g.rect(bx, 0, right - bx, h);
+				g.fill({ color: 0xffffff, alpha: 0.06 });
 			}
 		};
 	});
+
 </script>
 
 <BoardContainer zIndex={view.zIndex}>
@@ -161,8 +188,10 @@
 					width={Math.max(fillW, 0)}
 					height={view.trackH}
 				/>
-				{#if (view.scatterRainbow || view.goldWash) && !view.dumpRed}
+				{#if view.scatterRainbow && !view.dumpRed}
 					<Graphics draw={drawHueWashFill} />
+				{:else if view.goldWash || view.dumpRed}
+					<Graphics draw={drawMetalFill} />
 				{:else}
 					<Sprite
 						key="progress_bar_fill"
@@ -184,7 +213,7 @@
 						zIndex={2}
 					/>
 				{/if}
-				<Graphics draw={drawFillSparks} zIndex={3} />
+				<!-- VA1: no sparks on the bar ("the bubbling looks like AI"). -->
 			</Container>
 		</Container>
 	</Container>

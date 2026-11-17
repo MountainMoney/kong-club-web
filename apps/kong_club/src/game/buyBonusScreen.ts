@@ -150,7 +150,7 @@ export const BUY_BONUS_CARDS: BuyBonusCardDef[] = [
 	{
 		mode: 'peak_spin',
 		title: 'TRIFECTA SPIN',
-		description: `Each spin costs ${config.betModes.peak_spin.cost}× bet. Half the boards are dead but pay 500×. A live board plays one coin game. It cannot trigger a bonus.`,
+		description: `Each spin costs ${config.betModes.peak_spin.cost}× bet. Half the boards are dead and pay nothing. A live board turns every tile into coins and plays one coin game. It cannot trigger a bonus.`,
 		imageSrc: '/assets/sprites/monkeySymbols/CG.png',
 		iconLayout: { kind: 'summitSpin' },
 		volatility: volatilityForMode('peak_spin'),

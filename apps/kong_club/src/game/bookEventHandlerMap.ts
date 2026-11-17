@@ -69,6 +69,7 @@ import {
 import { clearLastTileLevels, rememberTileLevels } from './lastTileLevels';
 import {
 	beginHeldBoardDismiss,
+	beginTrifectaGlow,
 	finishHeldBoardDismiss,
 	hasSittingCoinCells,
 	isHeldBoardDismissActive,
@@ -694,6 +695,8 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 					// curtain holds, so the iris opens with the Hear/Speak background darkened
 					// outside it. Not awaited: it runs under the hold and the start of the open.
 					await waitPaintFrames(2);
+					// VA1: the bar is back before the iris opens (was: after it had opened).
+					eventEmitter.broadcast({ type: 'uiShowUnderCover' });
 					void eventEmitter.broadcastAsync({
 						type: 'blackScreenCover',
 						alpha: KC_UPGRADE_IRIS.outsideDarken,
@@ -753,6 +756,8 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		resetActiveBetModeAfterBuyFeature();
 		await eventEmitter.broadcastAsync({ type: 'transition' });
 		releaseBonusOutroPlayfield();
+		// VA1 0:48: the base UI is already on screen when the curtain opens (it used to fade in after).
+		eventEmitter.broadcast({ type: 'uiShowUnderCover' });
 		const curtainOpen = eventEmitter.broadcastAsync({ type: 'blackScreenFadeOut' });
 		await screenOut;
 		eventEmitter.broadcast({ type: 'freeSpinOutroHide' });
@@ -934,6 +939,7 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		}
 		if (isPeakSpinBetMode(stateBet.activeBetModeKey)) {
 			await playPeakBarTease(true);
+			beginTrifectaGlow();
 		}
 		if (isFeatureSpinBetMode(stateBet.activeBetModeKey)) {
 			await skippableDelay(scaleFeatureMs(CLUSTER_CONNECTION_ACK_MS, 120));

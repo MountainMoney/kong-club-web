@@ -1,6 +1,6 @@
 import type { LayoutMode } from './responsiveManager';
 import { jungleCover } from './backgroundCover';
-import { DESIGN_PORTRAIT, UI_BAR_PORTRAIT } from './ggUi/constants';
+import { DESIGN_PORTRAIT, UI_BAR, UI_BAR_PORTRAIT } from './ggUi/constants';
 import { BOARD_FRAME_INNER, INTRO_LOGO_RENDER_SCALE, UI_ASSET_PIXELS } from './uiAssetSizes';
 
 /** Logical 6×5 grid at 80px cells — scale via `MonkeyBoardLayout.scale`. */
@@ -59,9 +59,54 @@ export const getBoardScreenMetrics = (board: MonkeyBoardLayout & { scale?: numbe
 };
 
 /** Scale playfield to match reference mockup proportions on mainLayout. */
+/** Visible vine-frame rows in `border.png` (alpha bbox): top leaves to bottom leaves. */
+const FRAME_VISIBLE_TOP = 73;
+const FRAME_VISIBLE_BOTTOM = 1111;
+/** GaiaBar box (UI_BAR height 164 + marginBottom 12) at its own canvas scale. */
+const BAR_RESERVE_PX = 176;
+/** Breathing room (canvas px, at 1080p) above the leaves and between the frame and the bar. */
+const FIT_GAP_PX = 10;
+
+/**
+ * VA2 (Nov 17): landscape must fit every window (Stake desktop sizes 1920×1080, 1366×768,
+ * 1536×864, 1440×900, 1280×720, 2560×1440, ultrawide…). The board used to size from width only,
+ * so at 16:9 the leaves and progress bar ran off the top and the bar covered the last row.
+ * Returns the [top, bottom] band (main-layout units) the visible frame may use, or null when
+ * the caller did not pass a full mainLayout (x / y / scale = canvas centre and fit scale).
+ */
+const landscapeFitBand = (main: {
+	width: number;
+	height: number;
+	x?: number;
+	y?: number;
+	scale?: number;
+}) => {
+	if (main.x == null || main.y == null || !main.scale) return null;
+	const canvasW = main.x * 2;
+	const canvasH = main.y * 2;
+	const barFit = (canvasW * 0.94) / 1280;
+	const gap = FIT_GAP_PX * (canvasH / 1080);
+	// Same choice as GaiaBar: narrow landscape windows get the compact (two-row) phone bar,
+	// pinned to the bottom edge at most `maxShare` of the height.
+	const barTop =
+		barFit < UI_BAR.compactBelow
+			? canvasH -
+				(DESIGN_PORTRAIT.height - UI_BAR_PORTRAIT.top) *
+					Math.min(
+						1,
+						canvasW / DESIGN_PORTRAIT.width,
+						(canvasH * UI_BAR_PORTRAIT.maxShare) /
+							(DESIGN_PORTRAIT.height - UI_BAR_PORTRAIT.top),
+					)
+			: canvasH - BAR_RESERVE_PX * Math.min(1, barFit, canvasH / 1080);
+	const mainTop = main.y - (main.height * main.scale) / 2;
+	const toMain = (canvasY: number) => (canvasY - mainTop) / main.scale!;
+	return { top: toMain(gap), bottom: toMain(barTop - gap) };
+};
+
 export const getMonkeyBoardLayout = (
 	_layoutType: LayoutMode,
-	main: { width: number; height: number },
+	main: { width: number; height: number; x?: number; y?: number; scale?: number },
 ): MonkeyBoardLayout & {
 	scale: number;
 	anchor: { x: number; y: number };
@@ -73,11 +118,24 @@ export const getMonkeyBoardLayout = (
 	const targetFrameW = portrait
 		? main.width * 0.9 * (base.w / MM_BASE_GRID.w)
 		: main.width * MOCKUP_FRAME_W_RATIO;
-	const scale = targetFrameW / base.w;
+	let scale = targetFrameW / base.w;
 	const frameH = base.h * scale;
-	const centerY = portrait
+	let centerY = portrait
 		? main.height * 0.05 + frameH / 2
 		: main.height * MOCKUP_BOARD_CENTER_Y_RATIO;
+
+	const band = portrait ? null : landscapeFitBand(main);
+	if (band) {
+		// Main-layout units per border.png pixel, vertically, at scale 1.
+		const unitY = MM_BASE_GRID.h / BOARD_FRAME_INNER.h;
+		const anchorY = BOARD_FRAME_INNER.y + BOARD_FRAME_INNER.h / 2;
+		const visibleH = (FRAME_VISIBLE_BOTTOM - FRAME_VISIBLE_TOP) * unitY;
+		scale = Math.min(scale, (band.bottom - band.top) / visibleH);
+		const topOff = (FRAME_VISIBLE_TOP - anchorY) * unitY * scale;
+		const bottomOff = (FRAME_VISIBLE_BOTTOM - anchorY) * unitY * scale;
+		// Keep the design centre unless that pushes the leaves or the wood out of the band.
+		centerY = Math.min(Math.max(centerY, band.top - topOff), band.bottom - bottomOff);
+	}
 
 	return {
 		x: main.width * 0.5,
@@ -313,11 +371,12 @@ export const getMonkeyMascotLayout = (
 		const barTopMain = (barTopCanvas - mainTop) / mainScale;
 		const clearance = 10 / mainScale;
 		const feetY = barTopMain - clearance;
-		// The skeleton box is taller than the opaque hat. Scale so the hat
-		// crosses the grid the way GG's helmet does, feet still above the bar.
+		// The skeleton box is taller than the opaque hat. Scale so the top of the
+		// hat stops just under the grid (Ryan, Nov 16 2026: the mascot must not
+		// cover symbols on phones), feet still above the bar.
 		const crownFill = 0.79;
-		const overlap = (canvasH * 0.028) / mainScale;
-		const height = Math.max(1, (feetY - innerBottom + overlap) / crownFill);
+		const gridGap = (canvasH * 0.006) / mainScale;
+		const height = Math.max(1, (feetY - innerBottom - gridGap) / crownFill);
 		const width = height * m.aspect;
 		return {
 			x: main.width * 0.5,

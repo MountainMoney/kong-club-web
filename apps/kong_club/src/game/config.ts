@@ -1,11 +1,16 @@
 import { buildClusterPaytable, SMALL_CLUSTER_TIERS } from './clusterPaytable';
 
-/** Trifecta (peak_spin) lock, Nov 11 2026: a dead board pays this floor (x bet); Summit is 1 in this many buys. */
-export const PEAK_FLOOR_X = 500;
-export const PEAK_SUMMIT_ONE_IN = 140;
-/** Live Trifecta boards light this many of the 30 tiles. */
-export const PEAK_LIT_MIN = 16;
-export const PEAK_LIT_MAX = 20;
+/**
+ * Trifecta (peak_spin), VA1 + Ryan Nov 17 2026: a dead board pays 0; a live board turns all 30
+ * tiles into gold and silver coins (pot + clovers among them); Summit is about 1 in this many
+ * buys and pays at least PEAK_SUMMIT_MIN_X. Mirrors math game_criteria.py.
+ */
+export const PEAK_FLOOR_X = 0;
+export const PEAK_SUMMIT_ONE_IN = 90;
+export const PEAK_SUMMIT_MIN_X = 2500;
+/** Live Trifecta boards light every tile. */
+export const PEAK_LIT_MIN = 30;
+export const PEAK_LIT_MAX = 30;
 
 export default {
 	providerName: 'Trifecta',

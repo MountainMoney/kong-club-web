@@ -25,6 +25,7 @@
 		winCountLayoutForMain,
 	} from '../game/winCountLayout';
 	import { spinWinDimProgress } from '../game/spinWinDim.svelte';
+	import { stateSummitTease } from '../game/summitTease.svelte';
 	import WinCelebrationParticles from './WinCelebrationParticles.svelte';
 	import WinAnimation from './WinAnimation.svelte';
 	import { winLevelMap } from '../game/winLevelMap';
@@ -273,25 +274,32 @@
 </script>
 
 {#if spinWinOverlay.show}
+	<!-- VA2 (Nov 17) "gray square": dimRect is in main-layout space (same as BoardFrame), so it
+	     must sit inside a MainContainer. It was drawn in raw canvas pixels and landed as a box
+	     over the upper-left at any window size other than the design size. -->
 	<Container zIndex={zIndexes.spinWinDim} eventMode="none">
-		<Rectangle
-			x={dimRect.x}
-			y={dimRect.y}
-			width={dimRect.width}
-			height={dimRect.height}
-			backgroundColor={0x000000}
-			backgroundAlpha={OVERLAY_DIM_ALPHA * spinWinDimProgress.current}
-		/>
-		{#if spinWinOverlay.flashAlpha > 0.01}
-			<Rectangle
-				x={dimRect.x}
-				y={dimRect.y}
-				width={dimRect.width}
-				height={dimRect.height}
-				backgroundColor={0xffffff}
-				backgroundAlpha={spinWinOverlay.flashAlpha}
-			/>
-		{/if}
+		<MainContainer>
+			<Container x={stateSummitTease.shakeX} y={stateSummitTease.shakeY}>
+				<Rectangle
+					x={dimRect.x}
+					y={dimRect.y}
+					width={dimRect.width}
+					height={dimRect.height}
+					backgroundColor={0x000000}
+					backgroundAlpha={OVERLAY_DIM_ALPHA * spinWinDimProgress.current}
+				/>
+				{#if spinWinOverlay.flashAlpha > 0.01}
+					<Rectangle
+						x={dimRect.x}
+						y={dimRect.y}
+						width={dimRect.width}
+						height={dimRect.height}
+						backgroundColor={0xffffff}
+						backgroundAlpha={spinWinOverlay.flashAlpha}
+					/>
+				{/if}
+			</Container>
+		</MainContainer>
 	</Container>
 	<Container zIndex={zIndexes.spinWinOverlay} sortableChildren={true}>
 		<Container

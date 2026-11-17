@@ -44,6 +44,7 @@
 		releaseCoinCellCover,
 		setCoinCellCover,
 	} from '../game/coinFeatureCover.svelte';
+	import { playCoinSfx } from '../game/coinSfx';
 	import { getLastTileLevels } from '../game/lastTileLevels';
 	import { scaleFeatureMs } from '../game/winPresentationTempo';
 	import {
@@ -140,12 +141,15 @@
 	const coinEntrance = (p: number): { scale: number; alpha: number; showFaceArt: boolean } => {
 		if (p <= 0) return { scale: 0, alpha: 0, showFaceArt: false };
 		if (p >= 1) return { scale: 1, alpha: 1, showFaceArt: true };
-		// Simple pop: grow from 60% with a small overshoot (ease-out-back), fade in over the first 40%.
+		// VA2 (Nov 17) "janky": soft grow from 72% with a gentle settle (ease-out-back, ~3%
+		// overshoot instead of ~10%) and a smoothstep fade over the first 30%.
 		const u = p - 1;
-		const back = 1 + 2.2 * u * u * u + 1.2 * u * u;
-		return { scale: 0.6 + 0.4 * back, alpha: Math.min(1, p / 0.4), showFaceArt: true };
+		const back = 1 + 1.9 * u * u * u + 0.9 * u * u;
+		const f = Math.min(1, p / 0.3);
+		return { scale: 0.72 + 0.28 * back, alpha: f * f * (3 - 2 * f), showFaceArt: true };
 	};
-	const WAVE_DIAG_MS = 150;
+	/** VA2: a quicker, even top-left → bottom-right wave (was 150). */
+	const WAVE_DIAG_MS = 120;
 	const NUMBER_WAVE_MS = 90;
 	const FACE_POP_MS = 340;
 	const HOLD_AFTER_NUMBERS_MS = 120;
@@ -193,6 +197,8 @@
 	];
 
 	let activeReveals = $state<ActiveReveal[]>([]);
+	/** VA2 sound hooks already fired this coin game (`flip:key`, `land:key`). */
+	const sfxFired = new Set<string>();
 	/** Reveal keys whose disc has finished its single flip. Shine waits on this. */
 	let flipSettled = $state<Record<string, boolean>>({});
 	/**
@@ -662,6 +668,7 @@
 		flipSettled = {};
 		metalHeld = {};
 		ridingKeys.clear();
+		sfxFired.clear();
 		collectTotal = 0;
 		showCollectTotal = false;
 		featurePaidTotal = 0;
@@ -674,19 +681,21 @@
 		releaseRevealWait();
 	};
 
-	/** Overlay coins ride the reel leave — no second fall clock. */
+	/**
+	 * Overlay coins ride the reel leave — no second fall clock.
+	 * VA2 (Nov 17, law): after the collect the coins "just spin away with the other symbols".
+	 * Collected coins used to be dropped here, so they popped off and the symbols under them
+	 * snapped back. Now every coin keeps its face and value and leaves with the reels, and its
+	 * cell stays covered until it is gone.
+	 */
 	const beginHeldBoardFollowReel = () => {
 		if (activeReveals.length === 0) {
 			finishReveal();
 			return;
 		}
-		activeReveals = activeReveals.filter((reveal) => !reveal.collected);
 		bolts = [];
 		boltMotions = {};
-		if (activeReveals.length === 0) {
-			finishReveal();
-			return;
-		}
+		setCoinCellCover(activeReveals.map((reveal) => ({ reel: reveal.reel, row: reveal.row })));
 		for (const reveal of activeReveals) ridingKeys.add(reveal.key);
 		ensureRaf();
 	};
@@ -760,9 +769,10 @@
 					scaleX: 1,
 					showFaceArt: true,
 					alpha: 1,
-					labelScale: 0,
-					labelAlpha: 0,
-					showLabel: false,
+					// VA2: the value rides away with the coin.
+					labelScale: 1,
+					labelAlpha: 1,
+					showLabel: true,
 				};
 				animating = true;
 				continue;
@@ -851,6 +861,10 @@
 			const pulseMs = pacedMs(PULSE_MS);
 			const flipDur = Math.max(1, pacedMs(COIN_FLIP_MS));
 			const flipElapsed = now - reveal.spawnAt;
+			if (flipElapsed >= 0 && !sfxFired.has(`flip:${reveal.key}`)) {
+				sfxFired.add(`flip:${reveal.key}`);
+				playCoinSfx('flip');
+			}
 			const flipP = flipElapsed <= 0 ? 0 : Math.min(1, flipElapsed / flipDur);
 			const flipDone = flipP >= 1;
 			const entrance = coinEntrance(flipP);
@@ -873,6 +887,10 @@
 			const faceReady = reveal.showFace !== false && showFaceArt;
 			const labelOn =
 				flipDone && faceReady && (reveal.faceAt == null || now >= reveal.faceAt);
+			if (labelOn && !sfxFired.has(`land:${reveal.key}`)) {
+				sfxFired.add(`land:${reveal.key}`);
+				playCoinSfx('land');
+			}
 			if (!labelOn) animating = true;
 
 			let labelScale = 0;
@@ -1414,6 +1432,7 @@
 		let running = prevPot ? potFaceOf(prevPot) : 0;
 
 		if (sucked.length > 0) {
+			playCoinSfx('collect');
 			await waitMs(VACUUM_MS);
 			for (let i = 0; i < sucked.length; i += 1) {
 				if (token !== runToken) return;
@@ -2218,7 +2237,6 @@
 		{@const blank = reveal.showFace === false}
 		{@const motion = motions[reveal.key] ?? hiddenMotion(reveal.reel, reveal.row)}
 		{@const rawLabel =
-			leaving ||
 			blank ||
 			reveal.hideLabel ||
 			motion.showLabel !== true ||

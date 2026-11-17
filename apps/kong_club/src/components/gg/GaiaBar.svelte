@@ -195,6 +195,11 @@
 		uiShow: () => {
 			hiddenByEvent = false;
 		},
+		// VA1: shown under the shut curtain with no fade, so it is there as the curtain opens.
+		uiShowUnderCover: () => {
+			hiddenByEvent = false;
+			uncovered.set(1, { duration: 0 });
+		},
 	});
 
 	// GG shaft-ui UiBar 1:1: out of the way while something covers the screen, fading over

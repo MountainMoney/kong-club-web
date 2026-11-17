@@ -217,6 +217,24 @@
 		const inner = CELL - FRAME * 2;
 		g.rect(left + FRAME * scaleX, y0 + FRAME, innerW, inner);
 		g.fill({ texture: wellTextures[tier], textureSpace: 'local', alpha });
+		// Metal bevel (VA1): light catches the top edge of the frame, shade under the well.
+		const bevel = Math.max(2, Math.round(FRAME * 0.45));
+		g.rect(left + scaleX, y0 + 1, Math.max(0, width - 2 * scaleX), bevel);
+		g.fill({ color: 0xffffff, alpha: (tier === 'silver' ? 0.55 : 0.3) * alpha });
+		g.rect(left + FRAME * scaleX, y0 + FRAME, innerW, bevel);
+		g.fill({ color: 0x000000, alpha: 0.18 * alpha });
+		if (tier === 'silver') {
+			// Diagonal sheen across the well so silver looks polished, not flat.
+			const sx = left + FRAME * scaleX;
+			const sy = y0 + FRAME;
+			g.poly([
+				sx + innerW * 0.18, sy,
+				sx + innerW * 0.42, sy,
+				sx, sy + inner * 0.42,
+				sx, sy + inner * 0.18,
+			]);
+			g.fill({ color: 0xffffff, alpha: 0.16 * alpha });
+		}
 		g.rect(left, y0, width, 1);
 		g.fill({ color: 0x2a1a0c, alpha: 0.7 * alpha });
 		g.rect(left, y0, Math.max(1, scaleX), CELL);
@@ -234,12 +252,12 @@
 		end: { x: 0, y: 1 },
 		textureSpace: 'local',
 		textureSize: 256,
+		// VA1 (Nov 17): "a glow that fills the entire board" — bright gold, not the old dark plate.
 		colorStops: [
-			{ offset: 0, color: goldOverDarkGold(0.5) },
-			{ offset: 0.32, color: goldOverDarkGold(0.38) },
-			{ offset: 0.58, color: goldOverDarkGold(0.26) },
-			{ offset: 0.82, color: goldOverDarkGold(0.16) },
-			{ offset: 1, color: goldOverDarkGold(0.1) },
+			{ offset: 0, color: goldOverDarkGold(0.92) },
+			{ offset: 0.35, color: goldOverDarkGold(0.8) },
+			{ offset: 0.65, color: goldOverDarkGold(0.66) },
+			{ offset: 1, color: goldOverDarkGold(0.48) },
 		],
 	});
 	const peakRimGradient = new FillGradient({
@@ -262,8 +280,20 @@
 		const cols = BOARD_DIMENSIONS.x;
 		const rows = BOARD_DIMENSIONS.y;
 
+		// Soft gold halo spilling past the board edge (glow, under the plate).
+		for (let i = 6; i >= 1; i -= 1) {
+			const pad = i * 7;
+			g.roundRect(-pad, -pad, width + pad * 2, height + pad * 2, pad);
+			g.fill({ color: 0xffd34d, alpha: 0.05 });
+		}
 		g.rect(0, 0, width, height);
 		g.fill({ fill: peakPlateGradient });
+		// Centre bloom: the glow is brightest in the middle of the board.
+		for (let i = 1; i <= 5; i += 1) {
+			const inset = i * Math.min(width, height) * 0.08;
+			g.roundRect(inset, inset, width - inset * 2, height - inset * 2, inset);
+			g.fill({ color: 0xfff1a8, alpha: 0.07 });
+		}
 
 		for (let col = 1; col < cols; col += 1) {
 			g.rect(col * SYMBOL_SIZE - 0.5, 0, 1, height);

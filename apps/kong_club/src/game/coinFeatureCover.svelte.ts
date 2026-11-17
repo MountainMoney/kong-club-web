@@ -58,6 +58,17 @@ export const beginPreCoinShrink = (positions: Array<{ reel: number; row: number 
 	}
 };
 
+/**
+ * VA1 (Nov 17): a live Trifecta board lights the gold glow behind the whole board as its coin
+ * game starts. `beginPreCoinShrink` used to do this but nothing calls it any more, so the plate
+ * never showed. Cleared with the coin game (`clearCoinCellCover` / `finishHeldBoardDismiss`).
+ */
+export const beginTrifectaGlow = () => {
+	if (isPeakSpinBetMode(stateBet.activeBetModeKey)) {
+		stateCoinFeatureCover.summitPlateActive = true;
+	}
+};
+
 /** Whole 6×5 — bonus entry. Does not light the Summit plate. */
 export const beginFullBoardShrink = () => {
 	const positions: Array<{ reel: number; row: number }> = [];

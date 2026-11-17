@@ -175,15 +175,29 @@ export const presentScatterFreeSpinIntro = async ({
 		});
 		eventEmitter.broadcast({ type: 'freeSpinIntroSkip' });
 		// GG `c4e`: the bonus starts once the card is out and the curtain has opened.
-		await eventEmitter.broadcastAsync({ type: 'freeSpinIntroHide' });
-		stateGame.gameType = 'freegame';
-		eventEmitter.broadcast({ type: 'boardFrameGlowShow' });
-		eventEmitter.broadcast({ type: 'freeSpinCounterShow' });
-		eventEmitter.broadcast({
-			type: 'freeSpinCounterUpdate',
-			current: undefined,
-			total: totalFs,
+		// VA1 (Nov 17): the bonus UI is switched in under the full cover, so it is already
+		// on screen when the curtain opens (it used to fade in after the open).
+		const enterBonusUi = () => {
+			stateGame.gameType = 'freegame';
+			eventEmitter.broadcast({ type: 'boardFrameGlowShow' });
+			eventEmitter.broadcast({ type: 'freeSpinCounterShow' });
+			eventEmitter.broadcast({
+				type: 'freeSpinCounterUpdate',
+				current: undefined,
+				total: totalFs,
+			});
+			eventEmitter.broadcast({ type: 'uiShowUnderCover' });
+		};
+		let enteredUnderCover = false;
+		await eventEmitter.broadcastAsync({
+			type: 'freeSpinIntroHide',
+			beforeOpen: () => {
+				enteredUnderCover = true;
+				enterBonusUi();
+			},
 		});
+		// Card was not on screen (no curtain moved): switch in now.
+		if (!enteredUnderCover) enterBonusUi();
 		await eventEmitter.broadcastAsync({ type: 'uiShow' });
 		await eventEmitter.broadcastAsync({ type: 'drawerButtonShow' });
 		eventEmitter.broadcast({ type: 'drawerFold' });

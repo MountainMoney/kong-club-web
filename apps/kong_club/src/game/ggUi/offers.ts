@@ -1,4 +1,4 @@
-import config, { PEAK_FLOOR_X, PEAK_LIT_MAX, PEAK_LIT_MIN, PEAK_SUMMIT_ONE_IN } from '../config';
+import config, { PEAK_LIT_MAX, PEAK_SUMMIT_MIN_X, PEAK_SUMMIT_ONE_IN } from '../config';
 import {
 	ANTE_BET_MODE_KEY,
 	FEATURE_SPIN_BET_MODE_KEY,
@@ -62,18 +62,24 @@ const fit = (width: number, height: number, maxW: number, maxH: number, dy = 0):
 	...(dy ? { dy } : {}),
 });
 
+// VA2 (Nov 17): the art is bigger and owns the left column (desktop 0-200, mobile 0-200).
 const spots = (width: number, height: number): BonusOffer['artSpot'] => ({
-	desktop: fit(width, height, 188, 188),
-	wide: fit(width, height, 210, 188),
-	mobile: fit(width, height, 148, 136),
-	confirm: fit(width, height, 250, 168, 6),
+	desktop: fit(width, height, 190, 196),
+	wide: fit(width, height, 210, 196),
+	mobile: fit(width, height, 186, 154),
+	confirm: fit(width, height, 240, 150),
 });
 
+/**
+ * VA1 (Nov 17): every card uses Kong Club's own jungle art (same style, a different scene per
+ * card) instead of the GG exports: Ante/Feature day jungle, See sunny, Hear midnight,
+ * Trifecta/Mystery the torch-lit Speak scene. Built by scripts/make-card-backdrops.py into kc-cards/.
+ */
 const backdrop = (name: string): BonusOffer['backdrop'] => ({
-	desktop: `ggBgDesktop${name}`,
-	wide: `ggBgDesktop${name}`,
-	mobile: `ggBgMobile${name}`,
-	confirm: `ggBgConfirm${name}`,
+	desktop: `kcCardDesktop${name}`,
+	wide: `kcCardDesktop${name}`,
+	mobile: `kcCardMobile${name}`,
+	confirm: `kcCardConfirm${name}`,
 });
 
 const times = (cost: number) => `${formatCostMultiplier(cost)}×`;
@@ -104,8 +110,9 @@ const offerSeeds = (): OfferSeed[] => {
 	return [
 		{
 			id: ANTE_BET_MODE_KEY,
-			art: 'ST',
-			artSize: { width: 512, height: 512 },
+			// Ryan, Nov 16 2026: the toucan scatter art belongs on See, Hear, Mystery and Trifecta.
+			art: 'monkeyMascot',
+			artSize: { width: 662, height: 903 },
 			theme: 'Lobby',
 			title: 'Ante',
 			body: `Pick a tier: ${times(anteCost(ANTE_LEVELS[0]))} to ${times(anteCost(ANTE_LEVELS[ANTE_LEVELS.length - 1]))} bet for more bonus chances. Bonus ${anteOneInLine(anteLevel)} spins at ${times(ante)}.`,
@@ -129,17 +136,18 @@ const offerSeeds = (): OfferSeed[] => {
 		},
 		{
 			id: PEAK_SPIN_BET_MODE_KEY,
-			art: 'monkeyMascot',
-			artSize: { width: 662, height: 903 },
+			// VA1: own preview art. Bronze, silver and gold coins: the Trifecta coin board.
+			art: 'kcCardTrifectaCoins',
+			artSize: { width: 932, height: 701 },
 			theme: 'Peak',
-			body: `Half the boards are dead but pay ${PEAK_FLOOR_X}×. A live board plays one coin game.`,
-			detail: `Each spin costs ${times(peak)} bet. Half of all boards are dead and still pay ${PEAK_FLOOR_X}× (half the price back). A live board has ${PEAK_LIT_MIN} to ${PEAK_LIT_MAX} of its 30 tiles lit and plays one coin game on them. About 1 in ${PEAK_SUMMIT_ONE_IN} spins is a Summit board with the richest prizes. The most a spin pays is 25,000×. It cannot trigger a bonus.`,
+			body: 'Half the boards are dead. A live board turns every tile into coins.',
+			detail: `Each spin costs ${times(peak)} bet. Half of all boards are dead and pay nothing. On a live board all ${PEAK_LIT_MAX} tiles turn into gold and silver coins, with a pot and clovers among them, and play one coin game. About 1 in ${PEAK_SUMMIT_ONE_IN} spins is a Summit board that pays at least ${PEAK_SUMMIT_MIN_X.toLocaleString('en-US')}×. The most a spin pays is 25,000×. It cannot trigger a bonus.`,
 			price: peak,
 		},
 		{
 			id: 'bonus_see',
-			art: 'seeMonkey',
-			artSize: { width: 819, height: 1024 },
+			art: 'ST',
+			artSize: { width: 512, height: 512 },
 			theme: 'See',
 			body: '3 scatters. The board clears, then 10 free spins.',
 			detail: `Buy See No Evil for ${times(see)} bet. 3 scatters. The board clears, then 10 free spins. The bar fills at 5. Ranks reset after each coin game. 4 scatters during See upgrade to Hear No Evil and add 4 spins.`,
@@ -147,8 +155,8 @@ const offerSeeds = (): OfferSeed[] => {
 		},
 		{
 			id: 'bonus_hear',
-			art: 'hearMonkey',
-			artSize: { width: 819, height: 1024 },
+			art: 'ST',
+			artSize: { width: 512, height: 512 },
 			theme: 'Hear',
 			body: '4 scatters. The board stays, then 10 free spins.',
 			detail: `Buy Hear No Evil for ${times(hear)} bet. 4 scatters. The board stays, then 10 free spins. Ranks carry. 5 scatters during Hear upgrade to ${SPEAK_NO_EVIL_TITLE} and add 4 spins.`,
@@ -156,9 +164,10 @@ const offerSeeds = (): OfferSeed[] => {
 		},
 		{
 			id: GAMBLE_BET_MODE_KEY,
-			art: 'seeMonkey',
-			artSize: { width: 819, height: 1024 },
-			theme: 'See',
+			// VA1: own preview art and scene (Mystery can land Speak's torch-lit jungle).
+			art: 'CL',
+			artSize: { width: 512, height: 512 },
+			theme: 'Gamble',
 			body: `Guaranteed bonus. 47% See, 43% Hear, 10% ${SPEAK_NO_EVIL_TITLE}.`,
 			detail: `Buy Mystery Bonus for ${times(mystery)} bet. You always enter a bonus: 47% See No Evil, 43% Hear No Evil, 10% ${SPEAK_NO_EVIL_TITLE}. Direct ${SPEAK_NO_EVIL_TITLE} pays at least 1,000×.`,
 			price: mystery,
@@ -167,14 +176,13 @@ const offerSeeds = (): OfferSeed[] => {
 };
 
 /**
- * The three buys sit on the top row, Feature Spin and Trifecta under them, and the single Ante
- * (with its tier picker) is the wide modifier row at the bottom. Only one toggle is on at a time.
+ * VA1 (Nov 17, law): the activates on top (Ante with its tier picker, Feature Spin, Trifecta),
+ * the bonus buys on the bottom (See, Hear, Mystery). Only one toggle is on at a time.
  * A row with fewer cards than the grid has columns is centred (see `count` below).
  */
 const GRID: { ids: string[]; wide: boolean }[] = [
+	{ ids: [ANTE_BET_MODE_KEY, FEATURE_SPIN_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY], wide: false },
 	{ ids: ['bonus_see', 'bonus_hear', GAMBLE_BET_MODE_KEY], wide: false },
-	{ ids: [FEATURE_SPIN_BET_MODE_KEY, PEAK_SPIN_BET_MODE_KEY], wide: false },
-	{ ids: [ANTE_BET_MODE_KEY], wide: true },
 ];
 
 export const slotOf = (offer: BonusOffer) => {
@@ -183,20 +191,8 @@ export const slotOf = (offer: BonusOffer) => {
 	return { row, column: entry.ids.indexOf(offer.id), wide: entry.wide, count: entry.ids.length };
 };
 
-const tuneArt = (id: string, spot: BonusOffer['artSpot']) => {
-	if (!spot) return spot;
-	// The bonus mark includes its own lettering, so it sits higher on the confirm card.
-	if (id === ANTE_BET_MODE_KEY && spot.confirm) {
-		spot.confirm = { ...spot.confirm, scale: (spot.confirm.scale ?? 1) * 0.82, dy: -36 };
-	}
-	// The gold coin is almost square and was crowding the title.
-	if (id === FEATURE_SPIN_BET_MODE_KEY) {
-		for (const cut of ['desktop', 'wide', 'mobile'] as const) {
-			if (spot[cut]) spot[cut] = { ...spot[cut], scale: (spot[cut]!.scale ?? 1) * 0.78 };
-		}
-	}
-	return spot;
-};
+/** VA2: one rule for every card (art fitted to its column by `spots`), no per-offer shrinks. */
+const tuneArt = (_id: string, spot: BonusOffer['artSpot']) => spot;
 
 export const bonusOffers = (): BonusOffer[] => {
 	// Re-read when the slider moves or published costs arrive.

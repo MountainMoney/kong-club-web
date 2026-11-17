@@ -19,6 +19,12 @@ export type EmitterEventSpinSkip =
 	| { type: 'winSkip' }
 	| { type: 'spinSkipPressToContinue' };
 
+/**
+ * VA1 (Nov 17, "the UI should already be there"): put the bar on screen at once, with no
+ * fade, while the curtain is still shut, so it is already there when the curtain opens.
+ */
+export type EmitterEventUiUnderCover = { type: 'uiShowUnderCover' };
+
 export type EmitterEventGame =
 	| EmitterEventBoard
 	| EmitterEventBoardFrame
@@ -36,4 +42,5 @@ export type EmitterEventGame =
 	| EmitterEventTileLevelGrid
 	| EmitterEventPaylineWin
 	| EmitterEventBlackScreen
-	| EmitterEventSpinSkip;
+	| EmitterEventSpinSkip
+	| EmitterEventUiUnderCover;
