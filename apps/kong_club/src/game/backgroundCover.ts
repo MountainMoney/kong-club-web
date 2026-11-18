@@ -31,7 +31,12 @@ export const BUSH_PLATE_MARKER = { x: 0, y: 552.8258 } as const;
  * Positive x moves the spine left. Positive y moves it down (spine +Y is up).
  * Measured registration on a uniform 16:9 plate is already the static tree.
  */
-export const TREE_PLATE_NUDGE = { x: 0, y: 0 } as const;
+/**
+ * VA8 (Nov 17, law): "no overlap ... blue pixels right here." The tree spine's trunk stops a
+ * hair short of the plate's left edge (and sways), so a 1–2 px strip of sky showed beside it.
+ * Slide the tree spine a few plate pixels left so the trunk always runs off-canvas.
+ */
+export const TREE_PLATE_NUDGE = { x: 14, y: 0 } as const;
 export const BUSH_PLATE_NUDGE = { x: 0, y: 0 } as const;
 
 export type CoverRect = {

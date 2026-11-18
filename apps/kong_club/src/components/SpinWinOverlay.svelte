@@ -274,20 +274,16 @@
 </script>
 
 {#if spinWinOverlay.show}
-	<!-- VA2 (Nov 17) "gray square": dimRect is in main-layout space (same as BoardFrame), so it
-	     must sit inside a MainContainer. It was drawn in raw canvas pixels and landed as a box
-	     over the upper-left at any window size other than the design size. -->
+	<!-- VA7 (Nov 17): the dim fills the entire screen, not a square over the board. It sits
+	     under the UI bar (zIndex ui), so the bar and TOTAL WIN stay bright. -->
 	<Container zIndex={zIndexes.spinWinDim} eventMode="none">
+		<CanvasSizeRectangle
+			eventMode="none"
+			backgroundColor={0x000000}
+			backgroundAlpha={OVERLAY_DIM_ALPHA * spinWinDimProgress.current}
+		/>
 		<MainContainer>
 			<Container x={stateSummitTease.shakeX} y={stateSummitTease.shakeY}>
-				<Rectangle
-					x={dimRect.x}
-					y={dimRect.y}
-					width={dimRect.width}
-					height={dimRect.height}
-					backgroundColor={0x000000}
-					backgroundAlpha={OVERLAY_DIM_ALPHA * spinWinDimProgress.current}
-				/>
 				{#if spinWinOverlay.flashAlpha > 0.01}
 					<Rectangle
 						x={dimRect.x}

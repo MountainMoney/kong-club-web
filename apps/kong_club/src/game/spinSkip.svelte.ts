@@ -18,6 +18,12 @@ export const stateSpinSkip = $state({
 	forceSkip: false,
 	winPresentationSkipUsed: false,
 	tumbleAnimating: false,
+	/**
+	 * VA7 (Nov 17, law): "when I click, it just skips. It shouldn't skip everything." While a coin
+	 * game plays, a click only hurries the step on screen (CoinFeatureReveal ends its current
+	 * wait); it never turns on forceSkip for the rest of the spin.
+	 */
+	coinFeatureRunning: false,
 });
 
 export const hasSkippableWinPresentation = () =>
@@ -39,7 +45,10 @@ export const canRequestSpinSkip = () => {
 
 export const canRequestBoardSpinSkip = () =>
 	canRequestSpinSkip() &&
-	(stateSpinSkip.reelsRolling || stateSpinSkip.tumbleAnimating || isFsIntroBlocked());
+	(stateSpinSkip.reelsRolling ||
+		stateSpinSkip.tumbleAnimating ||
+		stateSpinSkip.coinFeatureRunning ||
+		isFsIntroBlocked());
 
 const skipWinPresentation = () => {
 	if (!hasSkippableWinPresentation()) return false;
@@ -62,12 +71,18 @@ const skipWinPresentation = () => {
 
 export const requestSpinSkip = () => {
 	if (!canRequestSpinSkip()) return;
+	// VA7: inside a coin game a click only hurries the step on screen. A leftover win display
+	// (e.g. the tumble win before the coins) must not turn it into winSkip, which ends every step.
+	if (stateSpinSkip.coinFeatureRunning && !spinWinOverlay.counting) {
+		eventEmitter.broadcast({ type: 'spinSkipPressToContinue' });
+		return;
+	}
 	if (skipWinPresentation()) {
 		eventEmitter.broadcast({ type: 'winSkip' });
 		return;
 	}
 	eventEmitter.broadcast({ type: 'spinSkipPressToContinue' });
-	if (isFsIntroBlocked()) return;
+	if (isFsIntroBlocked() || stateSpinSkip.coinFeatureRunning) return;
 	stateSpinSkip.forceSkip = true;
 };
 
@@ -102,6 +117,7 @@ export const resetSpinSkipState = () => {
 	stateSpinSkip.forceSkip = false;
 	stateSpinSkip.winPresentationSkipUsed = false;
 	stateSpinSkip.tumbleAnimating = false;
+	stateSpinSkip.coinFeatureRunning = false;
 	commitPendingSpinSpeedTier(true);
 };
 

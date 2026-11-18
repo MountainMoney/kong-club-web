@@ -21,9 +21,7 @@
 	import { cubicOut, sineInOut, sineOut } from 'svelte/easing';
 
 	import { BoardContext } from 'components-shared';
-	import { stateBetDerived } from 'state-shared';
 	import { waitForResolve, waitForTimeout } from 'utils-shared/wait';
-	import { slideSymbolFallIn } from 'utils-slots';
 
 	import { CLUSTER_EXPLODE_MAX_MS } from '../game/clusterConnectionTempo';
 	import { isTumbleGameRow } from '../game/tumbleBoardSim';
@@ -32,7 +30,7 @@
 	import BoardContainer from './BoardContainer.svelte';
 	import BoardMask from './BoardMask.svelte';
 	import { SYMBOL_SIZE, zIndexes } from '../game/constants';
-	import { getReelSpinOptions, isSuperTurbo, isTurboOrFaster } from '../game/spinSpeed.svelte';
+	import { isSuperTurbo, isTurboOrFaster } from '../game/spinSpeed.svelte';
 	import { getSymbolY } from '../game/utils';
 	import { getContext } from '../game/context';
 	import { uniqueSymbolPositions } from '../game/boardPositions';
@@ -50,16 +48,24 @@
 	let tumbleDropEpoch = 0;
 	let pendingResultBoard = $state<RawSymbol[][] | undefined>(undefined);
 
-	const TUMBLE_REEL_STAGGER_MS = 10;
-	const TUMBLE_TURBO_REEL_STAGGER_MS = 6;
 	const GAME_ROW_COUNT = 5;
-	/** Cascade-only bounce. Fall speed matches the old tumble (normal spin 1.15). */
-	const tumbleFallInOptions = () => ({
-		...getReelSpinOptions('normal'),
-		symbolFallInInterval: 0,
-		symbolFallInBounceSizeMulti: 0.34,
-		symbolFallInBounceSpeed: 0.2,
-	});
+	/**
+	 * VA8 (Nov 17, law): the tumble moves like Ryan's own Maia's Mysteries. Symbols fall with
+	 * gravity (t²), a full column in 360 ms and shorter drops quicker (√ of the drop). The bottom
+	 * cells start first, 24 ms apart, and each column starts 28 ms after the one to its left.
+	 * On landing they hop up a little and settle. Every time is divided by the tumble clock.
+	 */
+	const FALL = {
+		fullMs: 360,
+		columnRows: 5,
+		cellStaggerMs: 24,
+		reelStaggerMs: 28,
+		bounceRows: 11 / 155.5,
+		bounceMs: 170,
+		bounceRise: 0.62,
+	};
+	/** Tumble clock per speed tier (normal, turbo, super turbo). */
+	const tumbleClock = () => (isSuperTurbo() ? 6 : isTurboOrFaster() ? 3 : 1.75);
 
 	const playImpactSquish = (tumbleSymbol: TumbleSymbolState) => {
 		void (async () => {
@@ -181,14 +187,12 @@
 		isVisibleGameRow,
 		epoch,
 		startDelayMs,
-		symbolIndexInBoard,
 	}: {
 		tumbleSymbol: TumbleSymbolState;
 		targetY: number;
 		isVisibleGameRow: boolean;
 		epoch: number;
 		startDelayMs: number;
-		symbolIndexInBoard: number;
 	}) => {
 		if (epoch !== tumbleDropEpoch) {
 			snapTumbleSymbol(tumbleSymbol, targetY);
@@ -196,37 +200,72 @@
 		}
 
 		if (startDelayMs > 0) {
-			const ts = Math.max(0.5, stateBetDerived.timeScale());
-			await waitForTimeout(startDelayMs / ts);
+			await waitForTimeout(startDelayMs);
 			if (epoch !== tumbleDropEpoch) {
 				snapTumbleSymbol(tumbleSymbol, targetY);
 				return;
 			}
 		}
 
-		const currentY = tumbleSymbol.symbolY.current;
-		const distance = targetY - currentY;
+		const fromY = tumbleSymbol.symbolY.current;
+		const distance = targetY - fromY;
 		if (Math.abs(distance) < 0.5) {
 			if (isVisibleGameRow) tumbleSymbol.symbolState = 'static';
 			return;
 		}
 
-		await slideSymbolFallIn({
-			symbolY: tumbleSymbol.symbolY,
-			oldSymbolY: currentY,
-			newSymbolY: targetY,
-			symbolIndexInBoard,
-			reelLengthInBoard: GAME_ROW_COUNT,
-			spinOptions: tumbleFallInOptions(),
-			symbolHeight: SYMBOL_SIZE,
-			onLand: () => {
-				if (epoch !== tumbleDropEpoch) return;
-				tumbleSymbol.symbolState = 'static';
-				if (isVisibleGameRow) {
-					playImpactSquish(tumbleSymbol);
-					context.stateGameDerived.onSymbolLand({ rawSymbol: tumbleSymbol.rawSymbol });
+		const clock = tumbleClock();
+		const dropRows = Math.max(0, distance / SYMBOL_SIZE);
+		const fallMs = (FALL.fullMs * Math.sqrt(Math.max(0.05, dropRows) / FALL.columnRows)) / clock;
+		const bounce =
+			FALL.bounceRows * Math.min(1, Math.sqrt(dropRows / 5) * 1.4) * SYMBOL_SIZE;
+		const hopMs = (FALL.bounceMs * FALL.bounceRise) / clock;
+		const restMs = (FALL.bounceMs * (1 - FALL.bounceRise)) / clock;
+		const setY = (y: number) => tumbleSymbol.symbolY.set(y, { duration: 0 });
+
+		let landed = false;
+		const land = () => {
+			if (landed) return;
+			landed = true;
+			if (epoch !== tumbleDropEpoch) return;
+			tumbleSymbol.symbolState = 'static';
+			if (isVisibleGameRow) {
+				playImpactSquish(tumbleSymbol);
+				context.stateGameDerived.onSymbolLand({ rawSymbol: tumbleSymbol.rawSymbol });
+			}
+		};
+
+		await new Promise<void>((resolve) => {
+			const start = performance.now();
+			const tick = () => {
+				if (epoch !== tumbleDropEpoch || stateSpinSkip.forceSkip) {
+					setY(targetY);
+					land();
+					resolve();
+					return;
 				}
-			},
+				const t = performance.now() - start;
+				if (t < fallMs) {
+					const u = t / fallMs;
+					setY(fromY + distance * u * u);
+				} else {
+					land();
+					const b = t - fallMs;
+					if (b < hopMs) {
+						const u = b / hopMs;
+						setY(targetY - bounce * (1 - (1 - u) ** 3));
+					} else if (b < hopMs + restMs) {
+						const u = (b - hopMs) / restMs;
+						setY(targetY - bounce * (1 - u * u));
+					} else {
+						setY(targetY);
+						resolve();
+						return;
+					}
+				}
+				requestAnimationFrame(tick);
+			};
+			requestAnimationFrame(tick);
 		});
 
 		if (epoch !== tumbleDropEpoch) {
@@ -312,10 +351,12 @@
 				return;
 			}
 
-			const reelStaggerMs = (reelIndex: number) => {
-				if (unison || isSuperTurbo()) return 0;
-				if (isTurboOrFaster()) return reelIndex * TUMBLE_TURBO_REEL_STAGGER_MS;
-				return reelIndex * TUMBLE_REEL_STAGGER_MS;
+			// VA8: bottom cells first, then up the column; each column a beat after the last.
+			const clock = tumbleClock();
+			const startDelayMs = (reelIndex: number, rowIndex: number) => {
+				const row = Math.min(GAME_ROW_COUNT - 1, Math.max(0, rowIndex));
+				const reelDelay = unison ? 0 : (reelIndex * FALL.reelStaggerMs) / clock;
+				return reelDelay + ((GAME_ROW_COUNT - 1 - row) * FALL.cellStaggerMs) / clock;
 			};
 
 			const slideMoves = (
@@ -334,8 +375,7 @@
 							targetY: move.targetY,
 							isVisibleGameRow: move.isVisibleGameRow,
 							epoch,
-							startDelayMs: reelStaggerMs(move.reelIndex),
-							symbolIndexInBoard: move.symbolIndexInBoard,
+							startDelayMs: startDelayMs(move.reelIndex, move.symbolIndexInBoard),
 						}),
 					),
 				);

@@ -12,6 +12,12 @@ import type { RawSymbol, SymbolState, Position } from './types';
 import { beginBetPlayback, endBetPlayback } from './spinSkip.svelte';
 import { resetGameplayAfterBookError } from './gameplayErrorReset';
 import { normalizeLegacyBetModeKey } from './betModes';
+import {
+	applyFastForwardedBonusEvent,
+	clearBonusSkip,
+	finishBonusSkip,
+	shouldFastForwardBonusEvent,
+} from './bonusSkip.svelte';
 
 // general utils
 export const { getEmptyBoard } = createGetEmptyPaddedBoard({ reelsDimensions: BOARD_DIMENSIONS });
@@ -20,9 +26,17 @@ export const playBet = async (bet: Bet) => {
 	beginBetPlayback();
 	stateBet.winBookEventAmount = 0;
 	try {
-		await playBookEvents(
-			normalizeBookEvents(bet.state, new Set(Object.keys(bookEventHandlerMap))),
-		);
+		const bookEvents = normalizeBookEvents(bet.state, new Set(Object.keys(bookEventHandlerMap)));
+		clearBonusSkip();
+		// VA7: hold-to-skip-bonus fast-forwards the rest of the bonus to TOTAL WIN.
+		for (const bookEvent of bookEvents) {
+			if (shouldFastForwardBonusEvent(bookEvent)) {
+				applyFastForwardedBonusEvent(bookEvent);
+				continue;
+			}
+			if (bookEvent.type === 'freeSpinEnd') finishBonusSkip();
+			await playBookEvent(bookEvent, { bookEvents });
+		}
 	} catch (error) {
 		resetGameplayAfterBookError(error);
 		throw error;

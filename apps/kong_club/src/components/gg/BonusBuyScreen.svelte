@@ -58,6 +58,9 @@
 		confirming = null;
 		stateModal.modal = null;
 	};
+	/** Confirm card open → back to the menu; menu → closed (the X and taps off a card). */
+	const backOut = () => (confirming ? (confirming = null) : close());
+	let scrimPressed = false;
 
 	/**
 	 * VA1 (Nov 17): debug-only 5-scatter buy straight into Speak No Evil. Local dev / Vite DEV
@@ -122,6 +125,12 @@
 	const S = BONUS_BUY.stepper;
 	const M = BONUS_BUY.mobile;
 	const stackedHeight = cuts.mobile.strip.y + cuts.mobile.strip.height;
+	/** Desktop grid zoom (VA7) and the point it scales about: the middle of the two card rows. */
+	const GRID_ZOOM = 1.22;
+	const GRID_CENTRE = {
+		x: BONUS_BUY.stage.width / 2,
+		y: (BONUS_BUY.grid.y[0] + BONUS_BUY.grid.y[1] + 300) / 2,
+	};
 
 	// A short row is centred: two normal cards or one wide card.
 	const columnsFor = (slot: { wide: boolean; count: number }) => {
@@ -271,8 +280,20 @@
 				backgroundColor={0x000000}
 				backgroundAlpha={BONUS_BUY.scrim.flat}
 				eventMode="static"
+				onpointerdown={() => (scrimPressed = true)}
+				onpointerup={() => {
+					// VA7 (Nov 17): a tap anywhere off a card backs out, not only the X.
+					// Runs before the page's own pointerup ends the drag, so a scroll never closes.
+					const tapped = scrimPressed && !dragged;
+					scrimPressed = false;
+					if (tapped) backOut();
+				}}
+				onpointerupoutside={() => (scrimPressed = false)}
 			/>
+			<!-- eventMode none: this full-screen gradient sits over the scrim and used to take
+			     the tap, so tapping off a card never reached the scrim. -->
 			<Graphics
+				eventMode="none"
 				draw={(graphics) =>
 					graphics.rect(0, 0, canvasSizes().width, canvasSizes().height).fill(fade)}
 			/>
@@ -311,6 +332,14 @@
 					}}
 				/>
 			{:else}
+				<!-- VA7 (Nov 17) "sizing needs to be better": two rows leave the GG stage half
+				     empty, so the desktop grid scales up about its own centre (Gaia-style). -->
+				<Container
+					x={layout.compact ? 0 : GRID_CENTRE.x}
+					y={layout.compact ? 0 : GRID_CENTRE.y}
+					pivot={layout.compact ? { x: 0, y: 0 } : GRID_CENTRE}
+					scale={layout.compact ? 1 : GRID_ZOOM}
+				>
 				{#each offers as offer (offer.id)}
 					{@const at = layout.cardAt(offer)}
 					<BonusCard
@@ -338,6 +367,7 @@
 						})}
 					/>
 				{/each}
+				</Container>
 			{/if}
 		</Container>
 
@@ -377,7 +407,7 @@
 				radius={BONUS_BUY.close.radius}
 				border={BONUS_BUY.close.border}
 				plate
-				onpress={() => (confirming ? (confirming = null) : close())}
+				onpress={backOut}
 			/>
 			{#if debugSpeakBuy && !confirming}
 				<UiChip

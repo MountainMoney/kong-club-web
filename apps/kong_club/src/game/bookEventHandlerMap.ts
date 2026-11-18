@@ -184,6 +184,11 @@ const presentBonusIntroFromMode = async (
 				: 4;
 		const positions =
 			landedPositions.length > 0 ? landedPositions : buyBonusTriggerPositions(scatterCount);
+		// VA7 (Nov 17): Mystery baits first. The name roll lands on the bonus the book holds.
+		await eventEmitter.broadcastAsync({
+			type: 'mysteryRollPlay',
+			tier: tier === 3 ? 3 : tier === 2 ? 2 : 1,
+		});
 		await presentScatterFreeSpinIntro({
 			totalFs: BONUS_SPINS_TOTAL,
 			positions,

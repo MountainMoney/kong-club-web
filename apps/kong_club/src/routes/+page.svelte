@@ -11,6 +11,11 @@
 	import FxLabPanel from '../components/FxLabPanel.svelte';
 	import '../game/fxLabRunner';
 	import { isDemoPlay } from '../game/actor';
+	import StageShell from '../components/StageShell.svelte';
+	import { isStageFrame } from '../game/stageShell';
+
+	/** Outer page = fixed-stage shell (blurred fill + scaled iframe); the iframe runs the game. */
+	const inStage = browser ? isStageFrame() : true;
 
 	const BET_AMOUNT_OPTIONS = [
 		0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000,
@@ -35,7 +40,7 @@
 	);
 
 	onMount(() => {
-		if (!isDemoPlay()) return;
+		if (!inStage || !isDemoPlay()) return;
 
 		stateBet.currency = 'USD';
 		stateBet.balanceAmount = 10_000;
@@ -49,12 +54,16 @@
 	});
 </script>
 
-{#if useStakeRoot}
-	<StakeGameRoot />
+{#if !inStage}
+	<StageShell />
 {:else}
-	<Game />
-{/if}
+	{#if useStakeRoot}
+		<StakeGameRoot />
+	{:else}
+		<Game />
+	{/if}
 
-{#if showFxLab}
-	<FxLabPanel />
+	{#if showFxLab}
+		<FxLabPanel />
+	{/if}
 {/if}

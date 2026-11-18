@@ -101,7 +101,9 @@ const landscapeFitBand = (main: {
 			: canvasH - BAR_RESERVE_PX * Math.min(1, barFit, canvasH / 1080);
 	const mainTop = main.y - (main.height * main.scale) / 2;
 	const toMain = (canvasY: number) => (canvasY - mainTop) / main.scale!;
-	return { top: toMain(gap), bottom: toMain(barTop - gap) };
+	// VA7 (Nov 17): the frame sits right on the bar (no gap below the board).
+	// The bar art has a transparent top margin, so the frame tucks a little under it.
+	return { top: toMain(gap), bottom: toMain(barTop + 14 * (canvasH / 1080)) };
 };
 
 export const getMonkeyBoardLayout = (
@@ -133,8 +135,9 @@ export const getMonkeyBoardLayout = (
 		scale = Math.min(scale, (band.bottom - band.top) / visibleH);
 		const topOff = (FRAME_VISIBLE_TOP - anchorY) * unitY * scale;
 		const bottomOff = (FRAME_VISIBLE_BOTTOM - anchorY) * unitY * scale;
-		// Keep the design centre unless that pushes the leaves or the wood out of the band.
-		centerY = Math.min(Math.max(centerY, band.top - topOff), band.bottom - bottomOff);
+		// VA7 (Nov 17): seat the frame on the bar ("the board needs to be moved down"),
+		// unless that would push the top leaves out of the band.
+		centerY = Math.max(band.bottom - bottomOff, band.top - topOff);
 	}
 
 	return {

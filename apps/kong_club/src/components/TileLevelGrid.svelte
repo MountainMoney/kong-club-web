@@ -217,12 +217,8 @@
 		const inner = CELL - FRAME * 2;
 		g.rect(left + FRAME * scaleX, y0 + FRAME, innerW, inner);
 		g.fill({ texture: wellTextures[tier], textureSpace: 'local', alpha });
-		// Metal bevel (VA1): light catches the top edge of the frame, shade under the well.
-		const bevel = Math.max(2, Math.round(FRAME * 0.45));
-		g.rect(left + scaleX, y0 + 1, Math.max(0, width - 2 * scaleX), bevel);
-		g.fill({ color: 0xffffff, alpha: (tier === 'silver' ? 0.55 : 0.3) * alpha });
-		g.rect(left + FRAME * scaleX, y0 + FRAME, innerW, bevel);
-		g.fill({ color: 0x000000, alpha: 0.18 * alpha });
+		// VA7 (Nov 17): no bevel strips. The light top strip read as a misaligned 3D edge and hid
+		// the bottom line; plaques are flat frame + well + outline.
 		if (tier === 'silver') {
 			// Diagonal sheen across the well so silver looks polished, not flat.
 			const sx = left + FRAME * scaleX;

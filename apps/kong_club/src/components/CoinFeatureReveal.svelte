@@ -56,22 +56,27 @@
 		stateFxLab,
 	} from '../game/fxLab.svelte';
 	import { ensurePrizeNumberFont } from '../game/introFont';
-	import { PRIZE_NUMBER_FONT, PRIZE_NUMBER_WEIGHT } from '../game/prizeNumberFont';
+	import { COIN_FACE_FONT, PRIZE_NUMBER_WEIGHT } from '../game/prizeNumberFont';
 	import { coinMetalForFace, tileLevelToCoinSymbol } from '../game/tileLevelVisual';
 	import { isHeldFeatureBoardMode } from '../game/betModes';
 	import { shouldRetireCoinView } from '../game/coinViewLifetime';
 	import CoinFaceNumber from './CoinFaceNumber.svelte';
 	import CoinShine from './CoinShine.svelte';
 	import type { CoinFeatureItem } from '../game/typesBookEvent';
+	import { stateSpinSkip } from '../game/spinSkip.svelte';
 
 	type ActiveReveal = CoinFeatureItem & {
 		key: string;
+		/** VA7: when the blank disc fades in (whole round together). The flip starts at spawnAt. */
+		loadAt?: number;
 		spawnAt: number;
 		pulseAt: number;
 		/** Coin/pot sprite fades in place after its number bolts to the sack. */
 		drainStart?: number;
 		drainDelay?: number;
 		hideLabel?: boolean;
+		/** VA8: when a collected number starts fading back onto its coin after the win. */
+		fadeBackAt?: number;
 		/** Running sack total while numbers land (0 until first hit). */
 		potShown?: number;
 		/** MULTI: xN pops after hollow spawn + eye fade. */
@@ -105,6 +110,8 @@
 		scaleX?: number;
 		/** Result face (coin, clover, pot) is hidden through the first half of the flip. */
 		showFaceArt?: boolean;
+		/** VA7: draw the blank coin back (load-in and the first half of the flip). */
+		back?: boolean;
 	};
 
 	type Bolt = {
@@ -138,15 +145,63 @@
 	 * ready: swap this one function. `p` runs 0 → 1 over COIN_FLIP_MS, so the face /
 	 * number timings keyed to that duration are unchanged.
 	 */
-	const coinEntrance = (p: number): { scale: number; alpha: number; showFaceArt: boolean } => {
-		if (p <= 0) return { scale: 0, alpha: 0, showFaceArt: false };
-		if (p >= 1) return { scale: 1, alpha: 1, showFaceArt: true };
-		// VA2 (Nov 17) "janky": soft grow from 72% with a gentle settle (ease-out-back, ~3%
-		// overshoot instead of ~10%) and a smoothstep fade over the first 30%.
-		const u = p - 1;
-		const back = 1 + 1.9 * u * u * u + 0.9 * u * u;
-		const f = Math.min(1, p / 0.3);
-		return { scale: 0.72 + 0.28 * back, alpha: f * f * (3 - 2 * f), showFaceArt: true };
+	const coinEntrance = (
+		p: number,
+	): { scale: number; alpha: number; scaleX: number; showFaceArt: boolean; back: boolean } => {
+		// VA7 (Nov 17, law): "It shouldn't pop the coins out. All the coins should load in and
+		// then they should flip." The blank disc is already on the board (load-in phase), so the
+		// entrance is a real flip: squash to edge-on, swap to the face, open back out.
+		if (p <= 0) return { scale: 1, alpha: 1, scaleX: 1, showFaceArt: false, back: true };
+		if (p >= 1) return { scale: 1, alpha: 1, scaleX: 1, showFaceArt: true, back: false };
+		const firstHalf = p < 0.5;
+		return {
+			scale: 1 + 0.08 * Math.sin(Math.PI * p),
+			alpha: 1,
+			scaleX: Math.max(0.04, Math.abs(Math.cos(Math.PI * p))),
+			showFaceArt: !firstHalf,
+			back: firstHalf,
+		};
+	};
+	/**
+	 * VA8 (Nov 17, law): "all the coins should appear, not flip, but appear in a wave and then
+	 * they all flip in a wave. And the multipliers don't flip." Each piece pops in on its own
+	 * diagonal (coins as blank backs, clovers and pots already showing their face), the board
+	 * holds, then only the coins flip TL → BR.
+	 */
+	const LOAD_IN_MS = 300;
+	const APPEAR_WAVE_MS = 75;
+	const LOAD_HOLD_MS = 420;
+	/** VA8: collected numbers fade back onto their coins after the win. */
+	const FADE_BACK_MS = 450;
+	/** Only coins have a blank back to flip from. Clovers and pots just appear. */
+	const flipsIn = (item: Pick<CoinFeatureItem, 'kind'>) => item.kind === 'coin';
+	/**
+	 * Appear wave then flip wave for a batch of new pieces starting at `start`. Returns each
+	 * piece's loadAt / spawnAt and the raw (unpaced) span until the last coin starts flipping.
+	 */
+	const scheduleAppearThenFlip = (
+		items: Array<Pick<CoinFeatureItem, 'reel' | 'row' | 'kind'>>,
+		start: number,
+	) => {
+		const diags = items.map(waveIndex);
+		const minDiag = diags.length ? Math.min(...diags) : 0;
+		const maxDiag = diags.length ? Math.max(...diags) : 0;
+		const appearSpan = (maxDiag - minDiag) * APPEAR_WAVE_MS + LOAD_IN_MS;
+		const flipBase = start + pacedMs(appearSpan + LOAD_HOLD_MS);
+		const coinDiags = items.filter(flipsIn).map(waveIndex);
+		const coinMin = coinDiags.length ? Math.min(...coinDiags) : 0;
+		const coinMax = coinDiags.length ? Math.max(...coinDiags) : 0;
+		const at = (item: Pick<CoinFeatureItem, 'reel' | 'row' | 'kind'>) => {
+			const loadAt = start + (waveIndex(item) - minDiag) * pacedMs(APPEAR_WAVE_MS);
+			const spawnAt = flipsIn(item)
+				? flipBase + (waveIndex(item) - coinMin) * pacedMs(WAVE_DIAG_MS)
+				: loadAt + pacedMs(LOAD_IN_MS);
+			return { loadAt, spawnAt };
+		};
+		const span = coinDiags.length
+			? appearSpan + LOAD_HOLD_MS + (coinMax - coinMin) * WAVE_DIAG_MS
+			: appearSpan;
+		return { at, span };
 	};
 	/** VA2: a quicker, even top-left → bottom-right wave (was 150). */
 	const WAVE_DIAG_MS = 120;
@@ -370,6 +425,9 @@
 		}
 		return tileLevelToCoinSymbol(item.tileLevel) ?? 'CB';
 	};
+	/** VA7: blank back before the flip. Coins show their own metal; pots and clovers a gold disc. */
+	const coinBackSymbol = (item: CoinFeatureItem): 'CB' | 'CS' | 'CG' =>
+		item.kind === 'coin' ? displaySymbol(item) : 'CG';
 
 	const faceNumberSymbol = (item: CoinFeatureItem & { eyeTone?: 'green' | 'yellow' | 'red' }) => {
 		if (item.kind === 'multiplier') {
@@ -504,7 +562,7 @@
 		return 56;
 	};
 
-	const coinFaceFont = $derived(fontReady ? PRIZE_NUMBER_FONT : 'Arial');
+	const coinFaceFont = $derived(fontReady ? COIN_FACE_FONT : 'Arial');
 	const coinFacePreset = $derived(getActiveCoinFaceStyle());
 	const coinArtNudge = $derived({
 		x: COIN_ART.x + (isFxLabActive() ? stateFxLab.coinArtX : 0),
@@ -654,6 +712,7 @@
 		items.some(spawnBurstFace) ? XN_POP_MS : FACE_POP_MS;
 
 	const releaseRevealWait = () => {
+		stateSpinSkip.coinFeatureRunning = false;
 		const complete = revealComplete;
 		revealComplete = null;
 		complete?.();
@@ -730,7 +789,7 @@
 		if (!shown) return;
 		await waitRawMs(HOLD_AFTER_BIG_WIN_BOARD_MS);
 		if (token !== runToken) return;
-		settleCollectedCoins();
+		settleCollectedCoins({ maxWin: true });
 	};
 
 	const tickMotions = () => {
@@ -844,6 +903,26 @@
 			}
 
 			const spawnElapsed = now - reveal.spawnAt;
+			if (spawnElapsed < 0 && reveal.loadAt != null && now >= reveal.loadAt) {
+				// VA8 appear: a soft pop in place. Coins show their blank back and wait for the
+				// flip wave; clovers and pots appear already showing their face.
+				const f = Math.min(1, (now - reveal.loadAt) / Math.max(1, pacedMs(LOAD_IN_MS)));
+				const back = f - 1;
+				const pop = 1 + 2.4 * back ** 3 + 1.4 * back ** 2;
+				next[reveal.key] = {
+					x: home.x,
+					y: home.y,
+					scale: 0.55 + 0.45 * pop,
+					scaleX: 1,
+					alpha: Math.min(1, f * 2.2),
+					labelScale: 0,
+					showLabel: false,
+					showFaceArt: !flipsIn(reveal),
+					back: flipsIn(reveal),
+				};
+				animating = true;
+				continue;
+			}
 			if (spawnElapsed < 0) {
 				next[reveal.key] = {
 					x: home.x,
@@ -861,11 +940,16 @@
 			const pulseMs = pacedMs(PULSE_MS);
 			const flipDur = Math.max(1, pacedMs(COIN_FLIP_MS));
 			const flipElapsed = now - reveal.spawnAt;
-			if (flipElapsed >= 0 && !sfxFired.has(`flip:${reveal.key}`)) {
+			if (flipElapsed >= 0 && flipsIn(reveal) && !sfxFired.has(`flip:${reveal.key}`)) {
 				sfxFired.add(`flip:${reveal.key}`);
 				playCoinSfx('flip');
 			}
-			const flipP = flipElapsed <= 0 ? 0 : Math.min(1, flipElapsed / flipDur);
+			// VA8: clovers and pots never flip.
+			const flipP = !flipsIn(reveal)
+				? 1
+				: flipElapsed <= 0
+					? 0
+					: Math.min(1, flipElapsed / flipDur);
 			const flipDone = flipP >= 1;
 			const entrance = coinEntrance(flipP);
 			const showFaceArt = entrance.showFaceArt;
@@ -959,6 +1043,20 @@
 				}
 			}
 
+			// VA8 (Nov 17, law): "after the win, the coin should fade back in." Numbers that
+			// flew to the middle come back with a plain fade instead of snapping on.
+			if (
+				reveal.fadeBackAt != null &&
+				labelOn &&
+				(reveal.kind === 'coin' || reveal.kind === 'collector')
+			) {
+				const back = now - reveal.fadeBackAt;
+				const t = Math.min(1, Math.max(0, back) / Math.max(1, pacedMs(FADE_BACK_MS)));
+				labelScale = 1;
+				labelAlpha = t * t * (3 - 2 * t);
+				if (t < 1) animating = true;
+			}
+
 			let eyeAlpha = 0;
 			if (reveal.kind === 'multiplier' && reveal.eyeTone) {
 				if (reveal.eyeFadeAt != null) {
@@ -980,8 +1078,9 @@
 				x: home.x,
 				y: home.y,
 				scale,
-				scaleX: 1,
+				scaleX: entrance.scaleX,
 				showFaceArt,
+				back: entrance.back,
 				alpha: entrance.alpha,
 				labelScale,
 				labelAlpha,
@@ -1047,8 +1146,9 @@
 		const cover: { reel: number; row: number }[] = [];
 		for (const reveal of activeReveals) {
 			if (clearedKeys.includes(reveal.key)) continue;
-			// The rank tile never squashes (no flipScaleX); the cell is covered once its coin starts.
-			if (now > reveal.spawnAt) cover.push({ reel: reveal.reel, row: reveal.row });
+			// VA8: cover the cell the moment its piece starts to appear. Covering only at the flip
+			// let the board symbol show through the appearing disc for about half a second.
+			if (now >= (reveal.loadAt ?? reveal.spawnAt)) cover.push({ reel: reveal.reel, row: reveal.row });
 		}
 		if (Object.keys(stateCoinFeatureCover.flipScaleX).length > 0) {
 			stateCoinFeatureCover.flipScaleX = {};
@@ -1075,24 +1175,34 @@
 	};
 
 	const restoreHeldFaceLabels = () => {
+		const now = performance.now();
 		activeReveals = activeReveals.map((reveal) =>
 			reveal.kind !== 'coin' && reveal.kind !== 'collector'
 				? reveal
-				: { ...reveal, hideLabel: false, drainStart: undefined, drainDelay: 0, clearAt: undefined },
+				: {
+						...reveal,
+						hideLabel: false,
+						drainStart: undefined,
+						drainDelay: 0,
+						clearAt: undefined,
+						fadeBackAt: reveal.hideLabel ? now : reveal.fadeBackAt,
+					},
 		);
 		bolts = [];
 		boltMotions = {};
 		ensureRaf();
 	};
 
-	/** Lab sit-freeze keeps numbered discs. Every other collect destroys them. */
-	const settleCollectedCoins = () => {
-		if (isFxLabActive() && stateFxLab.forceShowPowerLabels) {
-			restoreHeldFaceLabels();
-			releaseRevealWait();
-			return;
-		}
-		finishReveal();
+	/**
+	 * VA7 (Nov 17, law): "the coins should stay afterwards ... shown the last preview until I
+	 * spin them away". The finished coin board sits (values back on, cells still covered) and
+	 * the next spin start sends it away with the reels (`heldBoardSpinAway`; turbo clears it).
+	 */
+	const settleCollectedCoins = (opts?: { maxWin?: boolean }) => {
+		// After 25,000x only the capped pot keeps its number (leftovers never paid).
+		if (!opts?.maxWin) restoreHeldFaceLabels();
+		setCoinCellCover(activeReveals.map((reveal) => ({ reel: reveal.reel, row: reveal.row })));
+		releaseRevealWait();
 	};
 
 	/** After 25,000×, only the capped pot stays numbered. Leftovers never paid. */
@@ -1148,20 +1258,19 @@
 			return true;
 		})
 			.sort(waveOrder);
-		const minDiag = ordered.reduce((min, item) => Math.min(min, waveIndex(item)), Infinity);
-		const maxDiag = ordered.reduce((max, item) => Math.max(max, waveIndex(item)), 0);
-		const waveStep = pacedMs(WAVE_DIAG_MS);
-		const baseTime = performance.now() + pacedMs(60);
+		const loadTime = performance.now() + pacedMs(60);
 		const freezeSit = isFxLabActive() && stateFxLab.forceShowPowerLabels;
+		// VA8: pieces appear in a wave, hold, then only the coins flip in a wave.
+		const schedule = scheduleAppearThenFlip(ordered, loadTime);
 		const spawned: ActiveReveal[] = ordered.map((item) => {
-			const at = Number.isFinite(minDiag)
-				? baseTime + (waveIndex(item) - minDiag) * waveStep
-				: baseTime;
+			const timing = freezeSit ? { loadAt: loadTime, spawnAt: loadTime } : schedule.at(item);
+			const at = timing.spawnAt;
 			const isCoin = item.kind === 'coin';
 			const isPot = item.kind === 'collector';
 			return {
 				...item,
 				key: `${cellKey(item)}:r${item.round ?? 1}`,
+				loadAt: timing.loadAt,
 				spawnAt: at,
 				pulseAt: at,
 				eyeTone: freezeSit && item.kind === 'multiplier' ? multiEyeTone(item.value) : undefined,
@@ -1170,9 +1279,10 @@
 				showMultiLabel: item.kind === 'multiplier' && freezeSit,
 				multiLabelAt: item.kind === 'multiplier' && freezeSit ? at : undefined,
 				showFace: true,
-				faceAt:
-					isCoin || isPot
-						? at + (freezeSit ? 0 : pacedMs(COIN_FLIP_MS))
+				faceAt: isCoin
+					? at + (freezeSit ? 0 : pacedMs(COIN_FLIP_MS))
+					: isPot
+						? at
 						: undefined,
 				...(isPot ? { potShown: 0 } : {}),
 			};
@@ -1190,7 +1300,7 @@
 		};
 		ensureRaf();
 
-		return Math.max(0, maxDiag - minDiag) * WAVE_DIAG_MS;
+		return freezeSit ? 0 : schedule.span;
 	};
 
 	const revealFaces = async (token: number) => {
@@ -1773,7 +1883,7 @@
 			if (!shown) return MAX_WIN_MULTIPLIER;
 			await waitRawMs(HOLD_AFTER_BIG_WIN_BOARD_MS);
 			if (token !== runToken) return MAX_WIN_MULTIPLIER;
-			settleCollectedCoins();
+			settleCollectedCoins({ maxWin: true });
 			return MAX_WIN_MULTIPLIER;
 		}
 
@@ -1909,12 +2019,13 @@
 		const now = performance.now();
 		coverWithPots(roundItems.map((item) => ({ reel: item.reel, row: item.row })));
 
-		const newMinDiag = roundItems
-			.filter((item) => {
+		const newSchedule = scheduleAppearThenFlip(
+			roundItems.filter((item) => {
 				const prev = prevByCell.get(cellKey(item));
 				return !prev || isDrained(prev);
-			})
-			.reduce((min, item) => Math.min(min, waveIndex(item)), Infinity);
+			}),
+			now,
+		);
 		activeReveals = roundItems.map((item) => {
 			const prev = prevByCell.get(cellKey(item));
 			const lockedPot = keepExistingPot(item, prev);
@@ -1927,15 +2038,15 @@
 					prev.value !== item.value ||
 					prev.symbol !== item.symbol ||
 					prev.kind !== item.kind);
-			const waveAt =
-				isNew && Number.isFinite(newMinDiag)
-					? now + (waveIndex(item) - newMinDiag) * pacedMs(WAVE_DIAG_MS)
-					: now;
+			// VA8: new re-reveal pieces also appear in a wave, then only the coins flip.
+			const newTiming = isNew ? newSchedule.at(item) : undefined;
+			const waveAt = newTiming ? newTiming.spawnAt : now;
 			const visuals = cloverVisuals(item, prevUsable ? prev : undefined);
 
 			const mapped = {
 				...item,
 				key: prevUsable ? prev.key : `${cellKey(item)}:r${item.round ?? 1}`,
+				loadAt: newTiming ? newTiming.loadAt : prev?.loadAt,
 				spawnAt: isNew ? waveAt : prev.spawnAt,
 				pulseAt: valueChanged || isNew ? (isNew ? waveAt : now) : prev.pulseAt,
 				...visuals,
@@ -1957,7 +2068,7 @@
 		);
 
 		ensureRaf();
-		await waitMs(HOLD_AFTER_UPDATE_MS);
+		await waitMs(HOLD_AFTER_UPDATE_MS + newSchedule.span);
 	};
 
 	const showReveals = async (items: CoinFeatureItem[], paidTotal = 0): Promise<void> => {
@@ -1984,6 +2095,7 @@
 
 		return new Promise((resolve) => {
 			revealComplete = resolve;
+			stateSpinSkip.coinFeatureRunning = true;
 
 			const rounds = [...new Set(gridItems.map((item) => item.round ?? 1))].sort(
 				(a, b) => a - b,
@@ -2099,6 +2211,12 @@
 			beginHeldBoardFollowReel();
 		},
 
+		bonusSkip: () => {
+			// VA7: the coin game drops out at once so the bonus can jump to TOTAL WIN.
+			runToken += 1;
+			finishReveal();
+		},
+
 		coinFeatureClear: () => {
 			if (isFxLabActive() && stateFxLab.forceShowPowerLabels) return;
 			runToken += 1;
@@ -2112,7 +2230,9 @@
 
 		spinSkipPressToContinue: () => {
 			if (!revealComplete) return;
-			flushWaits();
+			// VA7: hurry only the step on screen. The newest wait is the current step.
+			const current = [...pendingWaits].pop();
+			current?.();
 		},
 	});
 </script>
@@ -2182,7 +2302,12 @@
 			scale={{ x: (motion.scaleX ?? 1) * motion.scale, y: motion.scale }}
 			alpha={motion.alpha}
 		>
-			{#if !motion.showFaceArt}
+			{#if motion.back}
+				<!-- VA7: blank coin back (load-in, first half of the flip). -->
+				<Container x={coinArtNudge.x} y={coinArtNudge.y} scale={coinArtNudge.scale}>
+					{@render coinDisc(coinBackSymbol(reveal), () => {})}
+				</Container>
+			{:else if !motion.showFaceArt}
 				<!-- Ranked tile is still the back of the flip. -->
 			{:else if blank}
 				{@render coinDisc(displaySymbol(reveal), () => {})}
@@ -2303,7 +2428,7 @@
 					anchor={0.5}
 					text={bolt.label}
 					style={{
-						fontFamily: fontReady ? PRIZE_NUMBER_FONT : 'Arial',
+						fontFamily: fontReady ? COIN_FACE_FONT : 'Arial',
 						fontSize: 22,
 						fontWeight: PRIZE_NUMBER_WEIGHT,
 						fill: 0xffffff,

@@ -28,6 +28,13 @@
 			type="font/ttf"
 			crossorigin
 		/>
+		<link
+			rel="preload"
+			href="%sveltekit.assets%/assets/fonts/TitanOne-Regular.ttf"
+			as="font"
+			type="font/ttf"
+			crossorigin
+		/>
 		<style>
 			/* Local fonts only — Stake CSP blocks Google Fonts / Typekit. */
 			@font-face {
@@ -54,6 +61,14 @@
 			@font-face {
 				font-family: 'Lilita One';
 				src: url('%sveltekit.assets%/assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+				font-weight: 400;
+				font-style: normal;
+				font-display: swap;
+			}
+			/* VA8: coin game numbers (OFL, see TitanOne-OFL.txt). */
+			@font-face {
+				font-family: 'Titan One';
+				src: url('%sveltekit.assets%/assets/fonts/TitanOne-Regular.ttf') format('truetype');
 				font-weight: 400;
 				font-style: normal;
 				font-display: swap;

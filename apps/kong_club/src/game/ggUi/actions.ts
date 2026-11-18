@@ -7,6 +7,7 @@ import {
 	stateUi,
 } from 'state-shared';
 
+import { requestBonusSkip } from '../bonusSkip.svelte';
 import { unlockGameAudio } from '../audioUnlock.svelte';
 import {
 	applyToolbarBetAmount,
@@ -167,6 +168,8 @@ export const openGameInfo = () => {
 };
 
 export const holdSkipBonus = () => {
+	// VA7: inside a bonus, skip the whole bonus straight to TOTAL WIN.
+	if (requestBonusSkip()) return;
 	if (canRequestSpinSkip()) requestSpinSkip();
 	eventEmitter.broadcast({ type: 'stopButtonClick' });
 };

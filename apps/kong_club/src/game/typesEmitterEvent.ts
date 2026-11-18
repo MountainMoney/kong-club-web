@@ -14,6 +14,7 @@ import type { EmitterEventKongClub } from '../components/KongClubMechanics.svelt
 import type { EmitterEventTileLevelGrid } from '../components/TileLevelGrid.svelte';
 import type { EmitterEventPaylineWin } from '../components/PaylineWinHighlight.svelte';
 import type { EmitterEventBlackScreen } from '../components/BlackScreenFade.svelte';
+import type { EmitterEventMysteryRoll } from '../components/MysteryRoll.svelte';
 
 export type EmitterEventSpinSkip =
 	| { type: 'winSkip' }
@@ -24,6 +25,8 @@ export type EmitterEventSpinSkip =
  * fade, while the curtain is still shut, so it is already there when the curtain opens.
  */
 export type EmitterEventUiUnderCover = { type: 'uiShowUnderCover' };
+/** VA7: hold-to-skip-bonus. The coin game drops out at once (bonusSkip.svelte.ts). */
+export type EmitterEventBonusSkip = { type: 'bonusSkip' };
 
 export type EmitterEventGame =
 	| EmitterEventBoard
@@ -43,4 +46,6 @@ export type EmitterEventGame =
 	| EmitterEventPaylineWin
 	| EmitterEventBlackScreen
 	| EmitterEventSpinSkip
-	| EmitterEventUiUnderCover;
+	| EmitterEventUiUnderCover
+	| EmitterEventBonusSkip
+	| EmitterEventMysteryRoll;

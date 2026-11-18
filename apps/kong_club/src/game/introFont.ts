@@ -9,7 +9,7 @@ import {
 } from './toolbarMenuTheme';
 import { SYMBOL_SIZE } from './constants';
 import { PAYLINE_AMOUNT_FONT_SIZE } from './paylineWinAmount';
-import { PRIZE_NUMBER_FONT, PRIZE_NUMBER_WEIGHT } from './prizeNumberFont';
+import { COIN_FACE_FONT, PRIZE_NUMBER_FONT, PRIZE_NUMBER_WEIGHT } from './prizeNumberFont';
 import { UI_FONT } from './uiFont';
 import { WIN_COUNT_AMOUNT_SIZE } from './winCountLayout';
 
@@ -92,9 +92,10 @@ export const ensurePrizeNumberFont = () => {
 				64,
 			];
 			await Promise.all(
-				sizes.map((px) =>
+				sizes.flatMap((px) => [
 					document.fonts.load(`${PRIZE_NUMBER_WEIGHT} ${px}px "${PRIZE_NUMBER_FONT}"`),
-				),
+					document.fonts.load(`${PRIZE_NUMBER_WEIGHT} ${px}px "${COIN_FACE_FONT}"`),
+				]),
 			);
 			await document.fonts.ready;
 		})();

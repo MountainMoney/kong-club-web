@@ -37,6 +37,7 @@
 	import ResumeBet from './ResumeBet.svelte';
 	import Sound from './Sound.svelte';
 	import Background from './Background.svelte';
+	import DriftingLeaves from './DriftingLeaves.svelte';
 	import BoardFrame from './BoardFrame.svelte';
 	import BoardBorderOverlay from './BoardBorderOverlay.svelte';
 	import PlayfieldTitle from './PlayfieldTitle.svelte';
@@ -51,6 +52,7 @@
 	import MonkeyFreeSpinIntro from './MonkeyFreeSpinIntro.svelte';
 	import BlackScreenFade from './BlackScreenFade.svelte';
 	import FreeSpinOutro from './FreeSpinOutro.svelte';
+	import MysteryRoll from './MysteryRoll.svelte';
 	import Transition from './Transition.svelte';
 	import KongClubMechanics from './KongClubMechanics.svelte';
 	import CoinFeatureReveal from './CoinFeatureReveal.svelte';
@@ -255,6 +257,7 @@
 				scale={stateIntroCinematic.zoom}
 			>
 				<Background />
+				<DriftingLeaves />
 				<IntroBackdropDim />
 			</Container>
 			{#if trifectaDim.current > 0.005}
@@ -350,6 +353,7 @@
 			<SpinWinOverlay />
 			<MonkeyFreeSpinIntro />
 			<FreeSpinOutro />
+			<MysteryRoll />
 			<BlackScreenFade />
 			<Transition />
 			{#if summitFontReady}
