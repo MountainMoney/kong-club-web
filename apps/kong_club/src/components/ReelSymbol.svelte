@@ -239,9 +239,6 @@
 </script>
 
 {#if !isPadding}
-<!-- VA14 (Nov 27 2026, Ryan: "the symbols disappear and reappear"): a Spine symbol stays in the
-     animating layer for its whole life. Moving it between the two board layers each time it
-     started or ended a landing or win clip rebuilt it, and it was missing for a few frames. -->
 <SymbolWrap
 	x={getSymbolX(props.reelIndex)}
 	y={props.reelSymbol.symbolY.current + landFootY}
@@ -249,7 +246,9 @@
 	scaleY={shrinkScale.current * connectScale * landScaleY}
 	alpha={shrinkAlpha.current * coverAlpha}
 	tint={darken(linkBrightness)}
-	animating={symbolInfo.type === 'spine'}
+	animating={symbolInfo.type === 'spine' &&
+		!('coin' in symbolInfo && symbolInfo.coin) &&
+		(drawState === 'land' || drawState === 'win')}
 >
 	<Symbol
 		state={drawState}
