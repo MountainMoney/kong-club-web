@@ -46,6 +46,7 @@
 	import Board from './Board.svelte';
 	import ClusterWinAmounts from './ClusterWinAmounts.svelte';
 	import TumbleBoard from './TumbleBoard.svelte';
+	import Anticipations from './Anticipations.svelte';
 	import PaylineWinHighlight from './PaylineWinHighlight.svelte';
 	import SpinWinOverlay from './SpinWinOverlay.svelte';
 	import ClickToSkip from './ClickToSkip.svelte';
@@ -292,6 +293,8 @@
 					<MultiplierGrid />
 					<Board />
 					<TumbleBoard />
+					<!-- VA9: anticipation look (was never mounted, so teases had no effect). -->
+					<Anticipations />
 					<KongClubMechanics />
 					{#if !stateSummitTease.active}
 						<!-- Intro entrance (GG Jqe): mascot hops in from the right, squash on landing. -->

@@ -29,6 +29,14 @@ const nextTeaseStreamSymbol = (): RawSymbol => {
 	return { name };
 };
 
+const REEL_STOP_SOUNDS = [
+	'sfx_reel_stop_1',
+	'sfx_reel_stop_2',
+	'sfx_reel_stop_3',
+	'sfx_reel_stop_4',
+	'sfx_reel_stop_5',
+] as const;
+
 const onSymbolLand = ({ rawSymbol }: { rawSymbol: RawSymbol }) => {
 	if (rawSymbol.name === 'ST') {
 		eventEmitter.broadcast({ type: 'soundScatterCounterIncrease' });
@@ -55,7 +63,9 @@ const board = _.range(BOARD_DIMENSIONS.x).map((reelIndex) => {
 		onReelStopping: () => {
 			eventEmitter.broadcast({
 				type: 'soundOnce',
-				name: 'sfx_reel_stop_1',
+				// Nov 27 2026 (match MM): one landing per column, pitch rising left to right.
+				name: REEL_STOP_SOUNDS[Math.min(reelIndex, REEL_STOP_SOUNDS.length - 1)]!,
+				rate: 1 + reelIndex * 0.05,
 				forcePlay: !stateBet.isTurbo,
 			});
 		},
@@ -69,6 +79,7 @@ const board = _.range(BOARD_DIMENSIONS.x).map((reelIndex) => {
 			if (reel.reelState.spinType !== 'anticipated') return rollIn;
 			return {
 				...rollIn,
+				symbolFallInInterval: SPIN_OPTIONS_ANTICIPATED.symbolFallInInterval,
 				reelAnticipationHangMs: SPIN_OPTIONS_ANTICIPATED.reelAnticipationHangMs,
 				reelAnticipationHangMsMin: SPIN_OPTIONS_ANTICIPATED.reelAnticipationHangMsMin,
 				reelAnticipationHangMsMax: SPIN_OPTIONS_ANTICIPATED.reelAnticipationHangMsMax,

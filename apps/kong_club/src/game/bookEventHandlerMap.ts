@@ -28,8 +28,8 @@ import {
 import { invalidateWinPresentation } from './spinWinOverlay.svelte';
 import {
 	BONUS_SPINS_TOTAL,
-	buyBonusTriggerPositions,
 	presentBuyBonusFreeSpinTrigger,
+	mysteryDropPositions,
 	presentScatterFreeSpinIntro,
 } from './freeSpinPresentation';
 import { bonusTierFromModeState, bonusUpgradeContent } from './bonusIntroContent';
@@ -41,7 +41,9 @@ import { isBonusUpgradeState, isSpeakBonusState } from './bonusState';
 import { applyFreeSpinCounterState } from './bonusSnapshotRestore';
 import {
 	CLUSTER_CONNECT_STAGGER_MS,
+	BETWEEN_FREE_SPINS_MS,
 	CLUSTER_CONNECTION_ACK_MS,
+	EXTRA_SPINS_HOLD_MS,
 	CLUSTER_PRE_POOF_MS,
 	CLUSTER_TILE_RANK_MS,
 } from './clusterConnectionTempo';
@@ -50,6 +52,7 @@ import {
 	startClusterConnectMotion,
 } from './clusterConnectMotion.svelte';
 import { scaleFeatureMs } from './winPresentationTempo';
+import { restoreSpinSpeedAfterBonus } from './spinSpeed.svelte';
 import { waitForTimeout } from 'utils-shared/wait';
 import { stateSlots } from 'utils-slots/src/stateSlots.svelte';
 import { isTurboOrFaster, isTurboSpinHeld } from './spinSpeed.svelte';
@@ -87,6 +90,7 @@ import { bookPositionToTilePosition } from './utils';
 import { isValidSettleBoard } from './boardSettle';
 import { simulateTumbleBoard } from './tumbleBoardSim';
 import { capBookAmount, shouldShowCenterWinCountUp } from './winCountTier';
+import { stateBonusSkip } from './bonusSkip.svelte';
 import {
 	getBonusSessionWin,
 	rememberBonusSessionWin,
@@ -139,6 +143,28 @@ const animateSymbols = async ({ positions }: { positions: Position[] }) => {
 
 /** Gamble / organic books land ST on a real reveal, then emit bonus mode. Hear buy emits mode first. */
 let bonusIntroPresentedThisRound = false;
+/** Set by freeSpinEnd so finalWin can put the whole round's payout in the HUD. */
+let bonusEndedThisRound = false;
+/** Tumbles so far this spin: the tumble pop climbs in pitch along a chain (as in MM). */
+let tumbleStepThisSpin = 0;
+const TUMBLE_POP_SOUNDS = [
+	'tumble_win_1',
+	'tumble_win_2',
+	'tumble_win_3',
+	'tumble_win_4',
+	'tumble_win_5',
+] as const;
+const playTumblePop = () => {
+	const step = tumbleStepThisSpin;
+	tumbleStepThisSpin += 1;
+	eventEmitter.broadcast({
+		type: 'soundOnce',
+		name: TUMBLE_POP_SOUNDS[Math.min(step, TUMBLE_POP_SOUNDS.length - 1)]!,
+		// 6% per tumble, up to 7 steps.
+		rate: 1 + Math.min(step, 7) * 0.06,
+		forcePlay: true,
+	});
+};
 
 const scatterPositionsFromRevealBoard = (board: BookEventOfType<'reveal'>['board']): Position[] =>
 	scatterPositionsFromBoard(board);
@@ -175,26 +201,22 @@ const presentBonusIntroFromMode = async (
 		return true;
 	}
 
-	// Gamble already played a real first reveal. Intro on that board — never a second ST land.
+	// VA9 (Nov 19, law): the Mystery buy drops two scatters on reels 1–2 every time, then the
+	// tease on the later reels decides See / Hear / Speak (the book already holds which).
+	// This replaces the VA7 SEE / HEAR / SPEAK name roll.
 	if (isGambleBuyBetMode(stateBet.activeBetModeKey)) {
 		const scatterCount = isSpeakBonusState(bookEvent.state)
 			? 5
 			: bookEvent.state.includes('see')
 				? 3
 				: 4;
-		const positions =
-			landedPositions.length > 0 ? landedPositions : buyBonusTriggerPositions(scatterCount);
-		// VA7 (Nov 17): Mystery baits first. The name roll lands on the bonus the book holds.
-		await eventEmitter.broadcastAsync({
-			type: 'mysteryRollPlay',
-			tier: tier === 3 ? 3 : tier === 2 ? 2 : 1,
-		});
-		await presentScatterFreeSpinIntro({
-			totalFs: BONUS_SPINS_TOTAL,
-			positions,
+		await presentBuyBonusFreeSpinTrigger({
+			scatterCount,
 			animateSymbols,
 			tier,
-			keepBoard: true,
+			keepBoard: scatterCount >= 4,
+			positions: mysteryDropPositions(scatterCount),
+			tease: true,
 		});
 		bonusIntroPresentedThisRound = true;
 		return true;
@@ -261,16 +283,6 @@ const upgradeModeBefore = (bookEvents: BookEvent[], bookEvent: BookEvent) => {
 		if (isModeStateBookEvent(event) && isBonusUpgradeState(event.state)) return event;
 	}
 	return undefined;
-};
-
-/** Book row (1–5) / reel nearest the middle of the landed scatters, for the "+X FS" pop-up. */
-const scatterPopupCell = (positions: Position[]) => {
-	if (positions.length === 0) return { reel: 2, row: 3 };
-	const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
-	return {
-		reel: Math.round(mean(positions.map((pos) => pos.reel))),
-		row: Math.min(5, Math.max(1, Math.round(mean(positions.map((pos) => pos.row))))),
-	};
 };
 
 const clusterWinFloaterPayload = (win: BookEventOfType<'winInfo'>['wins'][number]) => ({
@@ -486,6 +498,7 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		boardActivationsThisSpin = 0;
 		lastPresentedSpinWinAmount = 0;
 		centerWinPopupShownThisSpin = false;
+		tumbleStepThisSpin = 0;
 		if (bookEvent.gameType !== 'freegame') {
 			resetProgressFillSync();
 		}
@@ -498,10 +511,9 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		eventEmitter.broadcast({ type: 'paylineWinHide' });
 		if (
 			hasSittingCoinCells() &&
-			!isHeldBoardDismissActive() &&
-			!isTurboOrFaster() &&
-			!stateBet.isTurbo
+			!isHeldBoardDismissActive()
 		) {
+			// VA9: every speed spins the coins away (turbo used to leave them stuck).
 			beginHeldBoardDismiss();
 			eventEmitter.broadcast({ type: 'heldBoardSpinAway' });
 		}
@@ -526,6 +538,7 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 
 		if (bookEvent.gameType === 'basegame') {
 			bonusIntroPresentedThisRound = false;
+			bonusEndedThisRound = false;
 		}
 		const alreadyInBonus = stateGame.gameType === 'freegame';
 		stateGame.gameType = bookEvent.gameType;
@@ -594,12 +607,12 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 				applyProgressFillOnConnection(bookEvents);
 				fillsApplied += 1;
 			}
-			if (!inBonus) {
-				void eventEmitter.broadcastAsync({
-					type: 'showClusterWinAmounts',
-					wins: [clusterWinFloaterPayload(win)],
-				});
-			}
+			// Pacing guide (Nov 22): every win is readable before it clears, in the bonus too.
+			// (The amount used to be hidden during free spins.)
+			void eventEmitter.broadcastAsync({
+				type: 'showClusterWinAmounts',
+				wins: [clusterWinFloaterPayload(win)],
+			});
 			if (i < clusters.length - 1) {
 				await skippableDelay(scaleFeatureMs(CLUSTER_CONNECT_STAGGER_MS, 40));
 			}
@@ -661,7 +674,9 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		if (added > 0) {
 			void eventEmitter.broadcastAsync({
 				type: 'showClusterWinAmounts',
-				wins: [{ amount: 0, label: `+${added} FS`, ...scatterPopupCell(bookEvent.positions) }],
+				// VA9 (Nov 19): the pop sat on top of the scatters. It now shows once, centred on
+				// the board, clear of the symbols.
+				wins: [{ amount: 0, label: `+${added} FREE SPINS`, reel: 2.5, row: 3 }],
 			});
 		}
 		applyFreeSpinCounterState(undefined, bookEvent.totalFs);
@@ -670,7 +685,7 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 			current: undefined,
 			total: bookEvent.totalFs,
 		});
-		await skippableDelay(scaleFeatureMs(CLUSTER_CONNECTION_ACK_MS, 120));
+		await skippableDelay(scaleFeatureMs(EXTRA_SPINS_HOLD_MS[0], EXTRA_SPINS_HOLD_MS[1]));
 		if (upgrade) {
 			// Ryan Nov 10 8:18 PM: the upgrade's background switch happens under the GG scene
 			// curtain (close 520 easeInQuad, hold 90, open 780 easeOutCubic; BlackScreenFade /
@@ -715,6 +730,10 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		}
 	},
 	updateFreeSpin: async (bookEvent: BookEventOfType<'updateFreeSpin'>) => {
+		// Pacing guide: free spins don't fire back to back. Not before the first one.
+		if (bookEvent.amount > 1) {
+			await skippableDelay(scaleFeatureMs(BETWEEN_FREE_SPINS_MS[0], BETWEEN_FREE_SPINS_MS[1]));
+		}
 		applyFreeSpinCounterState(bookEvent.amount, bookEvent.total);
 		eventEmitter.broadcast({ type: 'freeSpinCounterShow' });
 		eventEmitter.broadcast({
@@ -729,6 +748,11 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		}
 	},
 	freeSpinEnd: async (bookEvent: BookEventOfType<'freeSpinEnd'>) => {
+		// The bonus total can be above the last setTotalWin (See 5x / Hear 10x minimum, Nov 17).
+		// Without this the HUD kept the last running total (e.g. $0.80) under a $5.00 TOTAL WIN.
+		stateBet.winBookEventAmount = rememberBonusSessionWin(bookEvent.amount);
+		bonusEndedThisRound = true;
+		restoreSpinSpeedAfterBonus();
 		if (hasDeferredFeatureActivation()) {
 			await flushDeferredFeatureActivation();
 		}
@@ -740,9 +764,12 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		eventEmitter.broadcast({ type: 'tumbleWinAmountHide' });
 		eventEmitter.broadcast({ type: 'freeSpinOutroShow' });
 		eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_youwon_panel' });
+		const skipped = stateBonusSkip.skippedToTotal;
+		stateBonusSkip.skippedToTotal = false;
 		await eventEmitter.broadcastAsync({
 			type: 'freeSpinOutroCountUp',
 			amount: bookEvent.amount,
+			instant: skipped,
 		});
 		if (isReplayActive()) {
 			eventEmitter.broadcast({ type: 'freeSpinOutroHide' });
@@ -757,8 +784,13 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		const screenOut = eventEmitter.broadcastAsync({ type: 'freeSpinOutroFadeOut' });
 		await eventEmitter.broadcastAsync({ type: 'blackScreenFadeIn' });
 		stateGame.gameType = 'basegame';
+		// Nov 27 2026 (Ryan: 'Yes, clear them'): the bonus's bronze / silver / gold tiles are wiped
+		// under the closed curtain, so the base board comes back clean (as in MM).
+		eventEmitter.broadcast({ type: 'monkeyTilesClear' });
 		stateGame.sessionBonusTier = undefined;
 		resetActiveBetModeAfterBuyFeature();
+		// The bonus bar (full / rainbow) goes back to the base bar under the curtain too.
+		eventEmitter.broadcast({ type: 'monkeyBarReset' });
 		await eventEmitter.broadcastAsync({ type: 'transition' });
 		releaseBonusOutroPlayfield();
 		// VA1 0:48: the base UI is already on screen when the curtain opens (it used to fade in after).
@@ -786,6 +818,7 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 			}
 			await waitForTimeout(16);
 		}
+		if (!stateSpinSkip.forceSkip) playTumblePop();
 		if (isPeakSpinBetMode(stateBet.activeBetModeKey)) {
 			const settleBoard =
 				bookEvent.resultBoard && isValidSettleBoard(bookEvent.resultBoard)
@@ -900,6 +933,11 @@ export const bookEventHandlerMap: BookEventHandlerMap<BookEvent, BookEventContex
 		eventEmitter.broadcast({ type: 'multiplierGridClear' });
 	},
 	finalWin: async (bookEvent: BookEventOfType<'finalWin'>) => {
+		// After a bonus, show what the round paid (trigger spin + bonus), the amount the balance gets.
+		if (bonusEndedThisRound) {
+			bonusEndedThisRound = false;
+			stateBet.winBookEventAmount = capBookAmount(bookEvent.amount);
+		}
 		eventEmitter.broadcast({ type: 'multiplierGridClear' });
 		eventEmitter.broadcast({ type: 'multiplierGridHide' });
 		eventEmitter.broadcast({ type: 'tumbleWinAmountHide' });

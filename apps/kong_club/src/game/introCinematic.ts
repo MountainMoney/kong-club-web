@@ -201,7 +201,10 @@ export const pulseAt = (sinceMount: number) => {
 };
 
 // ── hover [V2e, X2e, K2e, $2e, Z2e, J2e] ──────────────────────────────────
-export const HOVER = { ms: 180, grow: 0.06, lift: 14, wobbleMs: 460, wobbleAmp: 0.05, wobbleFreq: 22 };
+// VA14 (Nov 27 2026, Ryan on the Mystery card: "maybe don't have him bob like that", it made the
+// monkey look like he pokes out of the card): the picture no longer shakes on hover (wobbleAmp 0).
+// The card still lifts and grows a little.
+export const HOVER = { ms: 180, grow: 0.06, lift: 14, wobbleMs: 460, wobbleAmp: 0, wobbleFreq: 22 };
 
 // ── exit [Vc / Dce / Zqe] ─────────────────────────────────────────────────
 export const EXIT = {

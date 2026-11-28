@@ -136,7 +136,11 @@
 					fontSize: UI_POPUP.cell.size,
 					fontWeight: '600',
 					letterSpacing: UI_POPUP.cell.tracking,
-					fill: active ? UI_COLOR.accent : UI_COLOR.label,
+					fill: disabled
+						? darken(disabledBrightness, UI_COLOR.label)
+						: active
+							? UI_COLOR.accent
+							: UI_COLOR.label,
 				}}
 			/>
 		{/if}

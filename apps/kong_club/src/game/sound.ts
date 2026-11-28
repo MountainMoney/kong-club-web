@@ -53,7 +53,19 @@ export type SoundEffectName =
 	| 'tumble_win_1'
 	| 'tumble_win_2'
 	| 'tumble_win_3'
-	| 'tumble_win_4';
+	| 'tumble_win_4'
+	| 'tumble_win_5'
+	// Kong Club additions (ElevenLabs, Nov 18).
+	| 'sfx_entrance_whoosh'
+	| 'sfx_mystery_tick'
+	| 'sfx_mystery_land'
+	| 'sfx_coin_appear'
+	| 'sfx_coin_flip'
+	| 'sfx_coin_collect'
+	| 'sfx_pot_land'
+	| 'sfx_clover_boost'
+	| 'sfx_bar_step'
+	| 'sfx_bar_miss';
 
 export type SoundName = MusicName | SoundEffectName;
 

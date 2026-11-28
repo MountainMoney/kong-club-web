@@ -5,7 +5,6 @@ import { eventEmitter } from './eventEmitter';
 import { clearDeferredCoinSeeds } from './coinSeedDeferral';
 import { isHeldFeatureBoardMode, isPeakSpinBetMode } from './betModes';
 import { beginHeldBoardDismiss, hasSittingCoinCells } from './coinFeatureCover.svelte';
-import { isTurboOrFaster } from './spinSpeed.svelte';
 
 /** Clear level-up tiles + progress as soon as the player commits the next base spin. */
 export const resetBaseSpinVisualsOnClick = () => {
@@ -15,8 +14,8 @@ export const resetBaseSpinVisualsOnClick = () => {
 	if (peak) {
 		eventEmitter.broadcast({ type: 'peakBarSpinReset' });
 	}
-	const sitLeave =
-		hasSittingCoinCells() && !isTurboOrFaster() && !stateBet.isTurbo;
+	// VA9: coins spin away with the reels at every speed (turbo used to skip this).
+	const sitLeave = hasSittingCoinCells();
 	if (sitLeave) {
 		beginHeldBoardDismiss();
 		eventEmitter.broadcast({ type: 'heldBoardSpinAway' });

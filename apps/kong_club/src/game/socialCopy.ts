@@ -187,14 +187,14 @@ const PAYTABLE_COPY = {
 			'Clusters win when 5 or more matching symbols connect. Values are multiples of your total play amount. Cluster win = base win × the sum of lit tile multipliers (Bronze 2× / Silver 5× / Gold 10×).',
 	},
 	wild: {
-		default: 'Wild (MW): substitutes for all paying symbols.',
-		social: 'Wild (MW): substitutes for all winning symbols.',
+		default: 'Wild (barrel): substitutes for all paying symbols.',
+		social: 'Wild (barrel): substitutes for all winning symbols.',
 	},
 	scatter: {
 		default:
-			'Scatter (stone tablet): does not pay. 3 scatters start See No Evil; 4 start Hear No Evil; 5 start Speak No Evil. During See, 4 scatters upgrade to Hear and add 4 spins. During Hear, 5 scatters upgrade to Speak No Evil and add 4 spins. Retriggers: 2 scatters add 2 spins, 3 or more add 4.',
+			'Scatter (toucan): does not pay. 3 scatters start See No Evil; 4 start Hear No Evil; 5 start Speak No Evil. During See, 4 scatters upgrade to Hear and add 4 spins. During Hear, 5 scatters upgrade to Speak No Evil and add 4 spins. Retriggers: 2 scatters add 2 spins, 3 or more add 4.',
 		social:
-			'Scatter (stone tablet): does not pay. 3 scatters start See No Evil; 4 start Hear No Evil; 5 start Speak No Evil. During See, 4 scatters upgrade to Hear and add 4 plays. During Hear, 5 scatters upgrade to Speak No Evil and add 4 plays. Retriggers: 2 scatters add 2 plays, 3 or more add 4.',
+			'Scatter (toucan): does not pay. 3 scatters start See No Evil; 4 start Hear No Evil; 5 start Speak No Evil. During See, 4 scatters upgrade to Hear and add 4 plays. During Hear, 5 scatters upgrade to Speak No Evil and add 4 plays. Retriggers: 2 scatters add 2 plays, 3 or more add 4.',
 	},
 	levelUpTiles: {
 		default:

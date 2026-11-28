@@ -1,0 +1,14 @@
+A.png
+size:1232,357
+filter:Linear,Linear
+A/A
+bounds:421,19,336,376
+offsets:1,1,338,379
+rotate:90
+A/A-branch
+bounds:2,26,329,417
+offsets:1,1,331,419
+rotate:90
+A/A-shadow
+bounds:799,2,353,431
+rotate:90

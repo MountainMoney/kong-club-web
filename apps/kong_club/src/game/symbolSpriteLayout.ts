@@ -3,22 +3,23 @@ import { SYMBOL_SIZE } from './constants';
 const V2_CANVAS = { w: 512, h: 512 } as const;
 
 /**
- * Opaque painted box on each V2 512×512 reel PNG (alpha ≥ 16).
+ * Solid painted box on each reel PNG (alpha ≥ 200, so the soft baked shadow of the Nov 28 2026
+ * art pack does not count). ST is still the old art, measured at alpha ≥ 16.
  * Layout fits this box into the cell so padding does not shrink the fruit.
  */
 const V2_CONTENT_BOX = {
-	A: { x: 71, y: 23, w: 379, h: 429 },
-	BA: { x: 21, y: 59, w: 453, h: 391 },
-	CO: { x: 46, y: 59, w: 422, h: 401 },
-	GR: { x: 33, y: 37, w: 447, h: 430 },
-	J: { x: 114, y: 22, w: 310, h: 433 },
-	K: { x: 61, y: 51, w: 381, h: 399 },
-	LE: { x: 20, y: 42, w: 472, h: 428 },
-	OR: { x: 46, y: 32, w: 429, h: 440 },
-	Q: { x: 66, y: 48, w: 394, h: 452 },
+	A: { x: 97, y: 20, w: 339, h: 418 },
+	BA: { x: 11, y: 33, w: 474, h: 408 },
+	CO: { x: 42, y: 49, w: 442, h: 407 },
+	GR: { x: 8, y: 38, w: 513, h: 426 },
+	J: { x: 93, y: 47, w: 330, h: 400 },
+	K: { x: 97, y: 6, w: 334, h: 452 },
+	LE: { x: 19, y: 39, w: 483, h: 396 },
+	OR: { x: 53, y: 40, w: 398, h: 405 },
+	Q: { x: 96, y: 8, w: 360, h: 442 },
 	ST: { x: 8, y: 27, w: 504, h: 457 },
-	T: { x: 19, y: 65, w: 456, h: 377 },
-	W: { x: 50, y: 34, w: 425, h: 447 },
+	T: { x: 19, y: 54, w: 475, h: 388 },
+	W: { x: 37, y: 36, w: 441, h: 481 },
 } as const;
 
 /**
@@ -80,21 +81,21 @@ export const coinFaceLabelOffset = (label: string) => {
 
 /** Opaque disc box (alpha ≥ 16) — pin this center to the cell, not the canvas. */
 const COIN_CONTENT_BOX = {
-	CB: { x: 14, y: 15, w: 936, h: 994 },
-	CS: { x: 15, y: 15, w: 963, h: 994 },
-	CG: { x: 11, y: 10, w: 962, h: 1003 },
+	CB: { x: 84, y: 52, w: 357, h: 380 },
+	CS: { x: 84, y: 52, w: 357, h: 380 },
+	CG: { x: 84, y: 52, w: 357, h: 380 },
 } as const;
 
 /** Native PNG pixel sizes — used only to preserve aspect when fitting the cell. */
 export const SYMBOL_NATIVE_PX = {
 	A: V2_CANVAS,
 	BA: V2_CANVAS,
-	CB: { w: 965, h: 1024 },
-	CG: { w: 983, h: 1024 },
+	CB: V2_CANVAS,
+	CG: V2_CANVAS,
 	CO: V2_CANVAS,
-	CS: { w: 993, h: 1024 },
+	CS: V2_CANVAS,
 	EXPLODED_W: { w: 1024, h: 1024 },
-	GR: V2_CANVAS,
+	GR: { w: 526, h: 518 },
 	J: V2_CANVAS,
 	K: V2_CANVAS,
 	LE: V2_CANVAS,
@@ -103,7 +104,7 @@ export const SYMBOL_NATIVE_PX = {
 	Q: V2_CANVAS,
 	ST: V2_CANVAS,
 	T: V2_CANVAS,
-	W: V2_CANVAS,
+	W: { w: 512, h: 563 },
 } as const;
 
 type AssetKey = keyof typeof SYMBOL_NATIVE_PX;
@@ -158,5 +159,24 @@ export const getSymbolSpriteLayout = (
 		width: native.w * scale,
 		height: native.h * scale,
 		anchor: { ...GEOMETRIC_ANCHOR },
+	};
+};
+
+/**
+ * Placement for a symbol Spine so it sits exactly where its still PNG would.
+ * The artist's stills are the same art at the same scale with the Spine origin at the
+ * canvas centre, so: same scale as the still, shifted by the still's content-box offset.
+ */
+export const getSymbolSpineFit = (
+	fitKey: string,
+	sizeRatios: { width: number; height: number },
+) => {
+	const native = SYMBOL_NATIVE_PX[fitKey as AssetKey] ?? V2_CANVAS;
+	const layout = getSymbolSpriteLayout(fitKey, sizeRatios);
+	const scale = layout.width / native.w;
+	return {
+		scale,
+		x: (0.5 - layout.anchor.x) * layout.width,
+		y: (0.5 - layout.anchor.y) * layout.height,
 	};
 };

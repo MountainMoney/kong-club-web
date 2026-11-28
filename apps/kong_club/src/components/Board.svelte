@@ -12,8 +12,6 @@
 </script>
 
 <script lang="ts">
-	import { waitForResolve, waitForTimeout } from 'utils-shared/wait';
-	import { SECOND } from 'constants-shared/time';
 	import { Container } from 'pixi-svelte';
 	import { BoardContext } from 'components-shared';
 
@@ -22,6 +20,7 @@
 	import BoardMask from './BoardMask.svelte';
 	import BoardBase from './BoardBase.svelte';
 	import { requestSpinSkip, stateSpinSkip } from '../game/spinSkip.svelte';
+	import { isSlamstopDisabled } from '../game/jurisdiction';
 	import { isValidSettleBoard, snapReelsToSettlePositions } from '../game/boardSettle';
 	import { uniqueSymbolPositions } from '../game/boardPositions';
 
@@ -33,6 +32,8 @@
 
 	context.eventEmitter.subscribeOnMount({
 		stopButtonClick: () => {
+			// Jurisdiction disables slam stop: the stop button never hurries the reels.
+			if (isSlamstopDisabled()) return;
 			if (stateSpinSkip.tumbleAnimating) {
 				requestSpinSkip();
 				return;
@@ -56,14 +57,13 @@
 				uniqueSymbolPositions(symbolPositions).map(async (position) => {
 					const reelSymbol = context.stateGame.board[position.reel]?.reelState.symbols[position.row];
 					if (!reelSymbol) return;
-					await Promise.race([
-						waitForResolve((resolve) => {
-							reelSymbol.oncomplete = resolve;
-							reelSymbol.symbolState = 'win';
-						}),
-						waitForTimeout(SECOND * 4),
-					]);
-					reelSymbol.symbolState = 'postWinStatic';
+					// Nov 28 2026 art pack: the win clip (`activation`, about 1 s) plays on its own.
+					// This step used to resolve at once with still sprites, so it must not start
+					// waiting on the clip now: the win pacing was tuned without that wait.
+					reelSymbol.oncomplete = () => {
+						if (reelSymbol.symbolState === 'win') reelSymbol.symbolState = 'postWinStatic';
+					};
+					reelSymbol.symbolState = 'win';
 				});
 
 			await Promise.all(getPromises());

@@ -9,6 +9,7 @@
 	import { stateBetDerived } from 'state-shared';
 
 	import { isGameplayInputAllowed } from '../../game/gameplayLock.svelte';
+	import { isSlamstopDisabled } from '../../game/jurisdiction';
 	import {
 		commitPendingSpinSpeedTier,
 		cycleSpinSpeedTier,
@@ -20,7 +21,11 @@
 	const context = getContext();
 
 	context.eventEmitter.subscribeOnMount({
-		stopButtonClick: () => stateBetDerived.updateIsTurbo(true, { persistent: false }),
+		stopButtonClick: () => {
+			// Jurisdiction disables slam stop: pressing stop must not speed the reels up either.
+			if (isSlamstopDisabled()) return;
+			stateBetDerived.updateIsTurbo(true, { persistent: false });
+		},
 		stopButtonEnable: () => commitPendingSpinSpeedTier(),
 	});
 	const sizes = { width: UI_BASE_SIZE, height: UI_BASE_SIZE };

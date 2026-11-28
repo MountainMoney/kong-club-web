@@ -8,15 +8,16 @@ import config from './config';
  *
  *   level   price multiple of the bet (config.betModes[ante_N].cost, resynced from publish)
  *   odds    flat multiplier on the base See / Hear / Speak No Evil trigger odds (all three alike)
- *   oneIn   resulting any-bonus odds, 1 in N spins (base is 1 in ~400), from the refit design
+ *   oneIn   resulting any-bonus odds, 1 in N spins (base is 1 in ~340), from the refit design
  *
  * Every tier returns exactly 96.3%.
  */
 export const ANTE_TIERS = [
-	{ level: 2, odds: 2.9, oneIn: 137 },
-	{ level: 3, odds: 4.8, oneIn: 83 },
-	{ level: 5, odds: 8.7, oneIn: 46 },
-	{ level: 10, odds: 18.2, oneIn: 22 },
+	// Nov 19 refit (math study): base any-bonus is about 1 in 340 now.
+	{ level: 2, odds: 2.8, oneIn: 119 },
+	{ level: 3, odds: 4.6, oneIn: 73 },
+	{ level: 5, odds: 8.0, oneIn: 42 },
+	{ level: 10, odds: 16.9, oneIn: 20 },
 ] as const;
 
 export type AnteTier = (typeof ANTE_TIERS)[number];
@@ -62,5 +63,5 @@ export const anteTiersSentence = (social = false) => {
 	const costs = join(ANTE_TIERS.map((tier) => `${anteCost(tier.level)}×`));
 	const odds = join(ANTE_TIERS.map((tier) => `${tier.odds}×`));
 	const oneIn = join(ANTE_TIERS.map((tier) => tier.oneIn));
-	return `Ante is one toggle with ${ANTE_TIERS.length} tiers at ${costs} ${social ? 'play amount' : 'bet'}. Each tier multiplies the chance of every bonus (See, Hear and Speak No Evil) by ${odds}, so a bonus lands about 1 in ${oneIn} ${social ? 'plays' : 'spins'} (about 1 in 400 without Ante). A higher tier costs more and brings bonuses sooner.`;
+	return `Ante is one toggle with ${ANTE_TIERS.length} tiers at ${costs} ${social ? 'play amount' : 'bet'}. Each tier multiplies the chance of every bonus (See, Hear and Speak No Evil) by ${odds}, so a bonus lands about 1 in ${oneIn} ${social ? 'plays' : 'spins'} (about 1 in 340 without Ante). A higher tier costs more and brings bonuses sooner.`;
 };

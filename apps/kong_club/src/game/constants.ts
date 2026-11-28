@@ -125,15 +125,23 @@ export const SPIN_OPTIONS_DEFAULT = {
 };
 
 /** First tease reel land delay after the last normal column. Rolled once per spin. */
-export const ANTICIPATION_HANG_MS_MIN = 700;
-export const ANTICIPATION_HANG_MS_MAX = 1400;
+export const ANTICIPATION_HANG_MS_MIN = 500;
+export const ANTICIPATION_HANG_MS_MAX = 500;
 /** Gap between tease reels. Later remaining reels scale this up (last chance longest). */
-export const ANTICIPATION_REEL_STAGGER_MS_MIN = 380;
-export const ANTICIPATION_REEL_STAGGER_MS_MAX = 700;
+export const ANTICIPATION_REEL_STAGGER_MS_MIN = 1100;
+export const ANTICIPATION_REEL_STAGGER_MS_MAX = 1100;
+/**
+ * VA12 (Nov 22 2026, law: copy Le Bandit's anticipation). Measured from Ryan's clip at 10 fps:
+ * after the 2nd scatter the board waits ~0.5 s, then each waiting column fills ONE SYMBOL AT A
+ * TIME from the bottom, ~0.2 s apart, column after column. No glow, no faster or slower gravity.
+ * So a 5-row column takes ~1 s and the next column starts as it ends (stagger 1100).
+ */
+export const ANTICIPATION_SYMBOL_INTERVAL_MS = 200;
 
 /** Tail-reel tease — hang is land time, not an empty sit. Same gravity as normal. */
 export const SPIN_OPTIONS_ANTICIPATED = {
 	...SPIN_OPTIONS_DEFAULT,
+	symbolFallInInterval: ANTICIPATION_SYMBOL_INTERVAL_MS,
 	reelAnticipationHangMs: ANTICIPATION_HANG_MS_MIN,
 	reelAnticipationHangMsMin: ANTICIPATION_HANG_MS_MIN,
 	reelAnticipationHangMsMax: ANTICIPATION_HANG_MS_MAX,
@@ -258,20 +266,47 @@ const REEL_SYMBOL_SIZE = 0.86;
 /** A / K / Q / J / 10 — 20% smaller than fruit / high symbols. */
 const ROYAL_SYMBOL_SIZE = REEL_SYMBOL_SIZE * 0.8;
 
-const createSymbolSprites = (assetKey: string, size = REEL_SYMBOL_SIZE) => {
-	const sprite = {
-		type: 'sprite' as const,
+/**
+ * Nov 28 2026 art pack. Each symbol is a Spine with three clips:
+ * `idle` (2 s loop), `landing` (0.53 s bounce, then 2 s of idle) and `activation` (the win).
+ * Ryan: still on the board, landing on drop-in, activation on a win. So every resting state
+ * holds `idle` at its first frame, and `landing` is cut where its bounce ends.
+ * `fitKey` is the still PNG with the same art; the spine is scaled and centred to match it.
+ */
+export const KC_LANDING_SECONDS = 0.53;
+
+const createKcSymbol = (assetKey: string, fitKey: string, size = REEL_SYMBOL_SIZE) => {
+	const base = {
+		type: 'spine' as const,
 		assetKey,
+		fitKey,
 		sizeRatios: { width: size, height: size },
+		loop: false,
 	};
+	const held = { ...base, animationName: 'idle', hold: true };
 	return {
 		explosion,
-		win: sprite,
-		postWinStatic: sprite,
-		static: sprite,
-		spin: sprite,
-		land: sprite,
+		win: { ...base, animationName: 'activation' },
+		postWinStatic: held,
+		static: held,
+		spin: held,
+		land: { ...base, animationName: 'landing', animationEnd: KC_LANDING_SECONDS },
 	};
+};
+
+/** Coin discs: bronze / silver / gold. Always held still; the coin round flips them in code. */
+const createKcCoin = (assetKey: string, fitKey: string) => {
+	const held = {
+		type: 'spine' as const,
+		assetKey,
+		fitKey,
+		sizeRatios: { width: 0.8, height: 0.8 },
+		loop: false,
+		animationName: 'idle',
+		hold: true,
+		coin: true,
+	};
+	return { explosion, win: held, postWinStatic: held, static: held, spin: held, land: held };
 };
 
 /** Scatter — same cell fill as pay symbols so roll-in does not overflow the mask. */
@@ -280,43 +315,6 @@ const scatterSymbol = {
 	assetKey: 'ST',
 	sizeRatios: { width: REEL_SYMBOL_SIZE, height: REEL_SYMBOL_SIZE },
 };
-const wildW = {
-	type: 'spine' as const,
-	assetKey: 'barrelWild',
-	animationName: 'mutong',
-	/** Looping barrel. Same cell fill as the other pay symbols. */
-	sizeRatios: { width: REEL_SYMBOL_SIZE, height: REEL_SYMBOL_SIZE },
-	loop: true,
-};
-/** Coin discs — bronze / silver / gold. Same cell fill the static coins used. */
-const createCoinSpine = (animationName: 'tongbi' | 'yinbi' | 'jinbi') => {
-	const spine = {
-		type: 'spine' as const,
-		assetKey: 'coinMetal',
-		animationName,
-		sizeRatios: { width: 0.8, height: 0.8 },
-		/** One flip, then hold the landed face. */
-		loop: false,
-	};
-	return {
-		explosion,
-		win: spine,
-		postWinStatic: spine,
-		static: spine,
-		spin: spine,
-		land: spine,
-	};
-};
-
-const createWildSprites = () => ({
-	explosion,
-	win: wildW,
-	postWinStatic: wildW,
-	static: wildW,
-	spin: wildW,
-	land: wildW,
-});
-
 const createScatterSprites = () => ({
 	explosion,
 	win: scatterSymbol,
@@ -327,20 +325,20 @@ const createScatterSprites = () => ({
 });
 
 export const SYMBOL_INFO_MAP = {
-	LE: createSymbolSprites('LE'),
-	CO: createSymbolSprites('CO'),
-	OR: createSymbolSprites('OR'),
-	GR: createSymbolSprites('GR'),
-	BA: createSymbolSprites('BA'),
-	T: createSymbolSprites('T', ROYAL_SYMBOL_SIZE),
-	J: createSymbolSprites('J', ROYAL_SYMBOL_SIZE),
-	Q: createSymbolSprites('Q', ROYAL_SYMBOL_SIZE),
-	K: createSymbolSprites('K', ROYAL_SYMBOL_SIZE),
-	A: createSymbolSprites('A', ROYAL_SYMBOL_SIZE),
-	CB: createCoinSpine('tongbi'),
-	CS: createCoinSpine('yinbi'),
-	CG: createCoinSpine('jinbi'),
-	MW: createWildSprites(),
+	LE: createKcSymbol('kcSymLE', 'LE'),
+	CO: createKcSymbol('kcSymCO', 'CO'),
+	OR: createKcSymbol('kcSymOR', 'OR'),
+	GR: createKcSymbol('kcSymGR', 'GR'),
+	BA: createKcSymbol('kcSymBA', 'BA'),
+	T: createKcSymbol('kcSymT', 'T', ROYAL_SYMBOL_SIZE),
+	J: createKcSymbol('kcSymJ', 'J', ROYAL_SYMBOL_SIZE),
+	Q: createKcSymbol('kcSymQ', 'Q', ROYAL_SYMBOL_SIZE),
+	K: createKcSymbol('kcSymK', 'K', ROYAL_SYMBOL_SIZE),
+	A: createKcSymbol('kcSymA', 'A', ROYAL_SYMBOL_SIZE),
+	CB: createKcCoin('kcSymCB', 'CB'),
+	CS: createKcCoin('kcSymCS', 'CS'),
+	CG: createKcCoin('kcSymCG', 'CG'),
+	MW: createKcSymbol('kcSymW', 'W'),
 	ST: createScatterSprites(),
 } as const;
 

@@ -25,15 +25,27 @@ export const WIN_COUNT_DIM_FADE_MS = 480;
 export const WIN_COUNT_LABEL_BOUNCE_MS = 580;
 /** Board soak on winning symbols before center count-up (small wins). */
 export const WIN_PRE_COUNTUP_HOLD_MS = 300;
-/** 40×–99× — beat before center popup. */
+/** 20×–99× — beat before center popup. */
 export const WIN_PRE_COUNTUP_MED_HOLD_MS = 250;
 /** 100×+ — board soak before center popup. */
 export const WIN_PRE_COUNTUP_BIG_HOLD_MS = 400;
-/** Brief savor beat after count-up before fade-out. */
-export const WIN_COUNT_HOLD_MS = 150;
-/** Extra beat on max-win cap before fade-out. */
-export const WIN_COUNT_MAX_HOLD_MS = 3500;
-export const WIN_COUNT_FADE_OUT_MS = 150;
+/** Savor beat after an amount-only count-up (no tier) before fade-out. */
+export const WIN_COUNT_HOLD_MS = 900;
+/**
+ * Nov 27 2026 (Ryan: match Maia's Mysteries): the final amount holds per tier before it
+ * fades (was 150 ms for every tier). A tap ends the hold early.
+ */
+export const WIN_COUNT_TIER_HOLD_MS = {
+	big: 1500,
+	superwin: 1700,
+	mega: 2300,
+	epic: 3000,
+	/** Max win: stays up until a tap, with this as the fallback. */
+	max: 60000,
+} as const;
+/** @deprecated Use WIN_COUNT_TIER_HOLD_MS.max. */
+export const WIN_COUNT_MAX_HOLD_MS = WIN_COUNT_TIER_HOLD_MS.max;
+export const WIN_COUNT_FADE_OUT_MS = 300;
 export const WIN_COUNT_BASE_COUNT_MS = 2200;
 
 const WIN_POPUP_ASPECT = 347 / 1024;

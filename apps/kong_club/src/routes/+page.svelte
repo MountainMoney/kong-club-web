@@ -9,6 +9,7 @@
 	import { browser } from '$app/environment';
 	import { PUBLIC_LOCAL_DEV } from 'envs';
 	import FxLabPanel from '../components/FxLabPanel.svelte';
+	import DevPanel from '../components/DevPanel.svelte';
 	import '../game/fxLabRunner';
 	import { isDemoPlay } from '../game/actor';
 	import StageShell from '../components/StageShell.svelte';
@@ -39,6 +40,9 @@
 			page.url.searchParams.get('fxLab') !== '0',
 	);
 
+	/** VA9 dev panel (effect previews + bonus demos). Its demos run through the FX Lab runner. */
+	const showDevPanel = $derived(showFxLab);
+
 	onMount(() => {
 		if (!inStage || !isDemoPlay()) return;
 
@@ -65,5 +69,8 @@
 
 	{#if showFxLab}
 		<FxLabPanel />
+	{/if}
+	{#if showDevPanel}
+		<DevPanel />
 	{/if}
 {/if}

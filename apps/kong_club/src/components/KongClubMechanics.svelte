@@ -16,6 +16,8 @@
 		| { type: 'peakBarTease'; hit: boolean }
 		| { type: 'peakBarSpinReset' }
 		| { type: 'monkeyMechanicsReset'; instant?: boolean }
+		/** Bar only (tiles and coins untouched): snaps the bar back for the mode now active. */
+		| { type: 'monkeyBarReset' }
 		| { type: 'heldBoardSpinAway' }
 		| { type: 'coinFeatureClear' };
 </script>
@@ -116,6 +118,8 @@
 	let summitDumpRed = $state(false);
 	/** Speak No Evil — bar stays full and fades rainbow until the bonus ends. */
 	let speakArmed = $state(false);
+	/** Speak mode arrived before the intro card; arm the rainbow once the bonus is on screen. */
+	let speakPending = $state(false);
 
 	const syncProgressBarView = () => {
 		const track = trackLayout;
@@ -414,6 +418,7 @@
 
 		const dumpFromHere = async () => {
 			summitDumpRed = true;
+			context.eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_bar_miss' });
 			await skippableDelay(SUMMIT_TEASE_DUMP_HOLD_MS);
 			progress = { value: 0, threshold };
 			await Promise.all([
@@ -470,6 +475,13 @@
 	});
 
 	$effect(() => {
+		if (speakPending && context.stateGame.gameType === 'freegame') {
+			speakPending = false;
+			showSpeakArmed();
+		}
+	});
+
+	$effect(() => {
 		if (context.stateGame.scatterCounter >= 5 && !speakArmed && context.stateGame.gameType !== 'basegame') {
 			showSpeakArmed();
 		}
@@ -502,6 +514,9 @@
 				return;
 			}
 
+			if (event.payload.value > progress.value) {
+				context.eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_bar_step', forcePlay: true });
+			}
 			progress = {
 				value: event.payload.value,
 				threshold: event.payload.threshold,
@@ -547,7 +562,12 @@
 			const state = event.payload.state;
 			if (state === 'feature_spin') modeLabel = 'FEATURE SPIN';
 			else if (state === 'peak_spin') modeLabel = 'TRIFECTA SPIN';
-			else if (isSpeakBonusState(state)) showSpeakArmed();
+			else if (isSpeakBonusState(state)) {
+				// VA9 (Nov 19): the bar went rainbow before the Speak intro. Arm it only once the
+				// bonus is on screen (the intro card has gone).
+				if (context.stateGame.gameType === 'freegame') showSpeakArmed();
+				else speakPending = true;
+			}
 			else if (state.includes('hear')) {
 				speakArmed = false;
 				modeLabel = 'HEAR NO EVIL';
@@ -564,7 +584,18 @@
 			}
 		},
 
+		// Nov 27 2026 (Ryan: 'Yes, reset it'): after a bonus the full / rainbow bar stayed on the
+		// base board until the next spin. freeSpinEnd sends this under the closed exit curtain.
+		monkeyBarReset: () => {
+			resetBar({ instant: true });
+		},
 		monkeyMechanicsReset: (event) => {
+			resetBar(event);
+		},
+	});
+
+	function resetBar(event: { instant?: boolean }) {
+		{
 			fillSeq += 1;
 			filling = false;
 			punchScale.set(1, { duration: 0 });
@@ -589,8 +620,8 @@
 					? { instant: true }
 					: { durationMs: PROGRESS_BAR_SPIN_DRAIN_MS, easing: cubicIn });
 			}
-		},
-	});
+		}
+	}
 </script>
 
 <!--

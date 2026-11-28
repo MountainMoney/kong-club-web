@@ -57,3 +57,10 @@ packages/e2e/math-testing/*/*.json
 packages/e2e/math-testing/*/*.png
 packages/e2e/math-testing/*/*.txt
 packages/e2e/math-testing/__pycache__/*
+# Kong Club local-only files (Nov 28 2026)
+apps/kong_club/.cache/
+apps/kong_club/kc_verify.*
+apps/kong_club/*.log
+*.orig.png
+# Sound working files stay local: they include Gaia's Grotto placeholder clips that must not be published.
+apps/kong_club/sound-src/

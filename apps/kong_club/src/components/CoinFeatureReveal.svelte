@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Container, Graphics, SpineProvider, SpineTrack, Sprite, Text } from 'pixi-svelte';
+	import { Container, Graphics, Sprite, Text } from 'pixi-svelte';
 	import { BOOK_AMOUNT_MULTIPLIER } from 'constants-shared/bet';
 	import { stateBet } from 'state-shared';
 
@@ -61,7 +61,6 @@
 	import { isHeldFeatureBoardMode } from '../game/betModes';
 	import { shouldRetireCoinView } from '../game/coinViewLifetime';
 	import CoinFaceNumber from './CoinFaceNumber.svelte';
-	import CoinShine from './CoinShine.svelte';
 	import type { CoinFeatureItem } from '../game/typesBookEvent';
 	import { stateSpinSkip } from '../game/spinSkip.svelte';
 
@@ -138,7 +137,7 @@
 	const context = getContext();
 	/** Coin spawn + number sweep — top-left → bottom-right. */
 	/** Matches the coin spine flip (`tongbi` / `yinbi` / `jinbi` are 0.533s). */
-	const COIN_FLIP_MS = 533;
+	const COIN_FLIP_MS = 620;
 	/**
 	 * Coin entrance over a STILL rank tile (Ryan 2026-11-09: tiles never flip or squash,
 	 * on the opening reveal or on reruns). PLACEHOLDER until the animator's entrance is
@@ -155,9 +154,10 @@
 		if (p >= 1) return { scale: 1, alpha: 1, scaleX: 1, showFaceArt: true, back: false };
 		const firstHalf = p < 0.5;
 		return {
-			scale: 1 + 0.08 * Math.sin(Math.PI * p),
+			// VA13: a real turn. Eased so it winds up, snaps through edge-on and settles, with a lift.
+			scale: 1 + 0.14 * Math.sin(Math.PI * p),
 			alpha: 1,
-			scaleX: Math.max(0.04, Math.abs(Math.cos(Math.PI * p))),
+			scaleX: Math.max(0.04, Math.abs(Math.cos(Math.PI * (p * p * (3 - 2 * p))))),
 			showFaceArt: !firstHalf,
 			back: firstHalf,
 		};
@@ -168,9 +168,9 @@
 	 * diagonal (coins as blank backs, clovers and pots already showing their face), the board
 	 * holds, then only the coins flip TL → BR.
 	 */
-	const LOAD_IN_MS = 300;
-	const APPEAR_WAVE_MS = 75;
-	const LOAD_HOLD_MS = 420;
+	const LOAD_IN_MS = 360;
+	const APPEAR_WAVE_MS = 150;
+	const LOAD_HOLD_MS = 600;
 	/** VA8: collected numbers fade back onto their coins after the win. */
 	const FADE_BACK_MS = 450;
 	/** Only coins have a blank back to flip from. Clovers and pots just appear. */
@@ -204,11 +204,11 @@
 		return { at, span };
 	};
 	/** VA2: a quicker, even top-left → bottom-right wave (was 150). */
-	const WAVE_DIAG_MS = 120;
-	const NUMBER_WAVE_MS = 90;
+	const WAVE_DIAG_MS = 150;
+	const NUMBER_WAVE_MS = 130;
 	const FACE_POP_MS = 340;
-	const HOLD_AFTER_NUMBERS_MS = 120;
-	const HOLD_AFTER_SPAWN_MS = 200;
+	const HOLD_AFTER_NUMBERS_MS = 450;
+	const HOLD_AFTER_SPAWN_MS = 300;
 	const EYE_FADE_MS = 300;
 	const HOLD_AFTER_EYES_MS = 70;
 	const HOLD_AFTER_XN_MS = 160;
@@ -228,12 +228,15 @@
 	const HOLD_AFTER_BIG_WIN_BOARD_MS = 1800;
 	const COLLECT_STAGGER_MS = 95;
 	/** Leftover faces meet in the middle — hard 1s, not turbo-scaled. */
-	const GATHER_MS = 1000;
+	const GATHER_MS = 800;
 	const GATHER_FADE_START = 0.28;
 	const GATHER_END_SCALE = 0.55;
 	const GATHER_BEND = SYMBOL_SIZE * 0.55;
 	const GATHER_CTRL_LIFT = SYMBOL_SIZE * 0.35;
 	const GATHER_STAGGER_MS = 180;
+	/** VA11: numbers lift off their coins in board order (Le Bandit: ~0.9 s first to last). */
+	const GATHER_ORDER_STEP_MS = 110;
+	const GATHER_ORDER_SPAN_MS = 900;
 	const GATHER_DURATION_JITTER_MS = 140;
 	const ROUND_GAP_MS = 220;
 	const POP_MS = 520;
@@ -261,8 +264,6 @@
 	 * metal's landed face at once (no second flip). Placeholder; the animator owns the effect.
 	 */
 	let metalHeld = $state<Record<string, true>>({});
-	/** Past the end of the 0.53 s coin flip, so a held disc shows its last (landed) frame. */
-	const COIN_FLIP_HOLD_S = 10;
 	/** Views that followed a reel leave. They must not snap onto the next symbol. */
 	const ridingKeys = new Set<string>();
 	const leaving = $derived(isHeldBoardDismissActive());
@@ -370,7 +371,8 @@
 		b: Pick<CoinFeatureItem, 'reel' | 'row'>,
 	) => a.reel - b.reel || a.row - b.row;
 
-	const waveIndex = (item: Pick<CoinFeatureItem, 'reel' | 'row'>) => item.reel + item.row;
+	/** VA9 (Nov 19, law): coins spawn "from top to bottom" — one wave step per row. */
+	const waveIndex = (item: Pick<CoinFeatureItem, 'reel' | 'row'>) => item.row;
 
 	const waveOrder = (
 		a: Pick<CoinFeatureItem, 'reel' | 'row'>,
@@ -641,7 +643,14 @@
 	};
 	const easeInOutQuad = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-	const pacedMs = (ms: number) => scaleFeatureMs(ms, 0);
+	/**
+	 * VA13 (Nov 22 2026, law): the coin round is "way too fast for base game". Every step
+	 * (appear, flip, clover, collect, the holds between them) runs this much slower outside
+	 * free spins. Turbo still shortens it through scaleFeatureMs.
+	 */
+	const BASE_GAME_COIN_SLOWDOWN = 1.8;
+	const pacedMs = (ms: number) =>
+		scaleFeatureMs(ms * (stateGame.gameType === 'freegame' ? 1 : BASE_GAME_COIN_SLOWDOWN), 0);
 
 	const waitMs = (ms: number) =>
 		new Promise<void>((resolve) => {
@@ -906,15 +915,23 @@
 			if (spawnElapsed < 0 && reveal.loadAt != null && now >= reveal.loadAt) {
 				// VA8 appear: a soft pop in place. Coins show their blank back and wait for the
 				// flip wave; clovers and pots appear already showing their face.
+				if (!sfxFired.has(`appear:${reveal.key}`)) {
+					sfxFired.add(`appear:${reveal.key}`);
+					playCoinSfx(
+						reveal.kind === 'collector' ? 'pot' : reveal.kind === 'multiplier' ? 'clover' : 'appear',
+					);
+				}
 				const f = Math.min(1, (now - reveal.loadAt) / Math.max(1, pacedMs(LOAD_IN_MS)));
+				// VA13 ("appear looks bad"): the coin grows from a dot and overshoots, fully solid.
+				// Before it faded in from 55% size, which read as a soft blur.
 				const back = f - 1;
-				const pop = 1 + 2.4 * back ** 3 + 1.4 * back ** 2;
+				const pop = 1 + 2.7 * back ** 3 + 1.7 * back ** 2;
 				next[reveal.key] = {
 					x: home.x,
 					y: home.y,
-					scale: 0.55 + 0.45 * pop,
+					scale: Math.max(0.02, pop),
 					scaleX: 1,
-					alpha: Math.min(1, f * 2.2),
+					alpha: 1,
 					labelScale: 0,
 					showLabel: false,
 					showFaceArt: !flipsIn(reveal),
@@ -969,8 +986,10 @@
 			if (!flipDone) animating = true;
 
 			const faceReady = reveal.showFace !== false && showFaceArt;
+			// VA11: a coin's number rides the flip (glued to the face). Pots and clovers wait.
+			const gluedCoin = reveal.kind === 'coin' && flipsIn(reveal);
 			const labelOn =
-				flipDone && faceReady && (reveal.faceAt == null || now >= reveal.faceAt);
+				(flipDone || gluedCoin) && faceReady && (reveal.faceAt == null || now >= reveal.faceAt);
 			if (labelOn && !sfxFired.has(`land:${reveal.key}`)) {
 				sfxFired.add(`land:${reveal.key}`);
 				playCoinSfx('land');
@@ -1032,6 +1051,10 @@
 					const popMs = pacedMs(burst ? XN_POP_MS : FACE_POP_MS);
 					if (labelElapsed < 0) {
 						animating = true;
+					} else if (!burst && !reveal.xnPop && reveal.faceAt != null && reveal.faceAt <= reveal.spawnAt + flipDur) {
+						// VA11: flipped-in number: no fade, no pop. It turns up with the coin.
+						labelScale = 1;
+						labelAlpha = 1;
 					} else {
 						const faded = burst
 							? popXnLabel(labelElapsed, popMs)
@@ -1279,8 +1302,10 @@
 				showMultiLabel: item.kind === 'multiplier' && freezeSit,
 				multiLabelAt: item.kind === 'multiplier' && freezeSit ? at : undefined,
 				showFace: true,
+				// VA11 (Nov 22, law): the number is on the face that turns up (Le Bandit), so it is
+				// ready at the flip's midpoint, not after the flip.
 				faceAt: isCoin
-					? at + (freezeSit ? 0 : pacedMs(COIN_FLIP_MS))
+					? at + (freezeSit ? 0 : pacedMs(COIN_FLIP_MS) / 2)
 					: isPot
 						? at
 						: undefined,
@@ -1829,11 +1854,13 @@
 			activeReveals = activeReveals.map((reveal) =>
 				leftoverKeys.has(cellKey(reveal)) ? { ...reveal, hideLabel: true } : reveal,
 			);
+			const leaveStep = Math.min(GATHER_ORDER_STEP_MS, GATHER_ORDER_SPAN_MS / Math.max(1, flyers.length - 1));
+			const leaveOf = new Map(flyers.map((item, index) => [cellKey(item), index * leaveStep]));
 			bolts = flyers.map((item) => {
 				const amount = flyerFace(item);
 				const from = homePos(item.reel, item.row);
 				const ctrl = gatherControl(from, sink, item.reel, item.row);
-				const leave = gatherUnitHash(item.reel, item.row, 3) * GATHER_STAGGER_MS;
+				const leave = leaveOf.get(cellKey(item)) ?? 0;
 				const duration =
 					GATHER_MS + (gatherUnitHash(item.reel, item.row, 4) * 2 - 1) * GATHER_DURATION_JITTER_MS;
 				return {
@@ -1855,10 +1882,7 @@
 				};
 			});
 			ensureRaf();
-			const lastLeave = flyers.reduce(
-				(max, item) => Math.max(max, gatherUnitHash(item.reel, item.row, 3) * GATHER_STAGGER_MS),
-				0,
-			);
+			const lastLeave = (flyers.length - 1) * leaveStep;
 			await waitRawMs(GATHER_MS + lastLeave + GATHER_DURATION_JITTER_MS);
 			if (token !== runToken) return 0;
 		}
@@ -2239,21 +2263,9 @@
 
 {#snippet coinDisc(name: 'CB' | 'CS' | 'CG', onFlipEnd: () => void)}
 	{@const info = getSymbolInfo({ rawSymbol: { name }, state: 'static' })}
+	<!-- Nov 28 art pack: the coin Spine is held still; the flip is the scaleX tween around it. -->
 	{#if info.type === 'spine'}
-		<SymbolSpine
-			symbolInfo={info}
-			loop={false}
-			listener={{
-				start: (entry) => {
-					const end = entry?.animationEnd;
-					if (end) {
-						entry.trackTime = end;
-						entry.timeScale = 0;
-					}
-				},
-				complete: onFlipEnd,
-			}}
-		/>
+		<SymbolSpine symbolInfo={info} loop={false} listener={{ complete: onFlipEnd }} />
 	{:else}
 		<SymbolSprite symbolInfo={info} />
 	{/if}
@@ -2262,15 +2274,7 @@
 {#snippet heldCoinDisc(name: 'CB' | 'CS' | 'CG')}
 	{@const info = getSymbolInfo({ rawSymbol: { name }, state: 'static' })}
 	{#if info.type === 'spine'}
-		<SpineProvider key={info.assetKey} height={SYMBOL_SIZE * info.sizeRatios.height}>
-			<SpineTrack
-				trackIndex={0}
-				animationName={info.animationName}
-				loop={false}
-				trackTime={COIN_FLIP_HOLD_S}
-				timeScale={0}
-			/>
-		</SpineProvider>
+		<SymbolSpine symbolInfo={info} loop={false} listener={{}} />
 	{:else}
 		<SymbolSprite symbolInfo={info} />
 	{/if}
@@ -2305,12 +2309,13 @@
 			{#if motion.back}
 				<!-- VA7: blank coin back (load-in, first half of the flip). -->
 				<Container x={coinArtNudge.x} y={coinArtNudge.y} scale={coinArtNudge.scale}>
-					{@render coinDisc(coinBackSymbol(reveal), () => {})}
+					<!-- VA11: a still disc. The spine's own flip played for a few frames on mount, which read as a second flip. -->
+					{@render heldCoinDisc(coinBackSymbol(reveal))}
 				</Container>
 			{:else if !motion.showFaceArt}
 				<!-- Ranked tile is still the back of the flip. -->
 			{:else if blank}
-				{@render coinDisc(displaySymbol(reveal), () => {})}
+				{@render heldCoinDisc(displaySymbol(reveal))}
 			{:else if reveal.kind === 'multiplier'}
 				<Sprite
 					key="XM_hollow"
@@ -2340,16 +2345,7 @@
 				<Graphics draw={drawPowerPlaque(reveal.kind)} />
 			{:else}
 				<Container x={coinArtNudge.x} y={coinArtNudge.y} scale={coinArtNudge.scale}>
-					{#if metalHeld[reveal.key]}
-						{@render heldCoinDisc(displaySymbol(reveal))}
-					{:else}
-						{@render coinDisc(displaySymbol(reveal), () => {
-							flipSettled = { ...flipSettled, [reveal.key]: true };
-						})}
-					{/if}
-					<CoinShine
-						live={flipSettled[reveal.key] === true && motion.alpha >= 0.98 && motion.scale >= 0.98}
-					/>
+					{@render heldCoinDisc(displaySymbol(reveal))}
 				</Container>
 			{/if}
 		</Container>
@@ -2382,7 +2378,7 @@
 				x={motion.x}
 				y={motion.y}
 				zIndex={motion.labelScale > 1.08 ? 36 : 20}
-				scale={motion.scale}
+				scale={{ x: (motion.scaleX ?? 1) * motion.scale, y: motion.scale }}
 				alpha={motion.alpha}
 			>
 				<Container x={sit.x} y={sit.y}>

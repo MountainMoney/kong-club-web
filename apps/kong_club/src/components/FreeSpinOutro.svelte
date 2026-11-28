@@ -2,7 +2,7 @@
 	export type EmitterEventFreeSpinOutro =
 		| { type: 'freeSpinOutroShow' }
 		| { type: 'freeSpinOutroHide' }
-		| { type: 'freeSpinOutroCountUp'; amount: number }
+		| { type: 'freeSpinOutroCountUp'; amount: number; instant?: boolean }
 		| { type: 'freeSpinOutroFadeOut' };
 </script>
 
@@ -13,7 +13,7 @@
 	import { DropShadowFilter } from 'pixi-filters';
 
 	import { MainContainer } from 'components-layout';
-	import { Container, Rectangle, Sprite, Text } from 'pixi-svelte';
+	import { Container, Rectangle, SpineProvider, SpineTrack, Sprite, Text } from 'pixi-svelte';
 	import { bookEventAmountToWinCurrencyString } from 'utils-shared/amount';
 	import { waitForResolve, waitForTimeout } from 'utils-shared/wait';
 
@@ -70,6 +70,9 @@
 				? 'label_total_win_tier2'
 				: 'label_total_win_tier1') as UiAssetKey,
 	);
+	const kcWinReady = $derived(Boolean(stateApp.loadedAssets?.kcWin));
+	/** Banner Spine is 1629 units wide; show it a little wider than the old label art. */
+	const kcTotalScale = $derived((layout.totalWinW * 1.1) / 1629);
 	const labelArtReady = $derived(isIntroTextureReady(stateApp.loadedAssets, labelAssetKey));
 	const labelArtSize = $derived(uiDisplaySize(labelAssetKey, layout.totalWinW));
 
@@ -133,7 +136,7 @@
 	 * KC deviation (darken, never see-through): the board is no longer faded out; it stays and
 	 * is darkened under a black overlay at GG's scrim strength (GG tints its symbols and HUD).
 	 */
-	const playScreenIn = async (winAmount: number) => {
+	const playScreenIn = async (winAmount: number, instant = false) => {
 		stateBonusOutro.active = true;
 		stateBonusOutro.playfieldAlpha = 1;
 		amount = capBookAmount(winAmount);
@@ -152,11 +155,15 @@
 		});
 		const startMs = bonusScreenAnimMs(GG_TOTAL_WIN.countStartMs);
 		amountAlphaTween.set(1, { delay: startMs, duration: inMs, easing: ggEaseOutCubic });
-		const count = countTween.set(amount, {
-			delay: startMs,
-			duration: bonusScreenAnimMs(GG_TOTAL_WIN.countUpMs),
-			easing: ggEaseOutCubic,
-		});
+		// VA9: after hold-to-skip the amount is already final, no count-up.
+		if (instant) countTween.set(amount, { duration: 0 });
+		const count = instant
+			? Promise.resolve()
+			: countTween.set(amount, {
+					delay: startMs,
+					duration: bonusScreenAnimMs(GG_TOTAL_WIN.countUpMs),
+					easing: ggEaseOutCubic,
+				});
 		await Promise.race([Promise.all([label, count]), waitForResolve((resolve) => (onDismiss = resolve))]);
 		// A tap during the count finishes it at once (GG `e4e`).
 		countTween.set(amount, { duration: 0 });
@@ -218,7 +225,7 @@
 		freeSpinOutroCountUp: async (emitterEvent) => {
 			if (!tryBeginBonusOutroSequence()) return;
 			try {
-				await playScreenIn(emitterEvent.amount);
+				await playScreenIn(emitterEvent.amount, emitterEvent.instant);
 				await Promise.race([
 					waitForResolve((resolve) => (onDismiss = resolve)),
 					waitForTimeout(bonusScreenAutoAdvanceMs()),
@@ -263,7 +270,17 @@
 				sortableChildren={true}
 			>
 				<Container y={layout.labelBottomY} scale={labelScaleTween.current}>
-					{#if labelArtReady}
+					{#if kcWinReady}
+						<!-- Nov 28 2026 art pack: TOTAL WIN banner (`total`, 1 s, holds its last frame). -->
+						<SpineProvider
+							key="kcWin"
+							x={11.5 * kcTotalScale}
+							y={-222.4 * kcTotalScale}
+							scale={kcTotalScale}
+						>
+							<SpineTrack trackIndex={0} animationName="total" loop={false} />
+						</SpineProvider>
+					{:else if labelArtReady}
 						<Sprite
 							key={labelAssetKey}
 							anchor={{ x: 0.5, y: 1 }}

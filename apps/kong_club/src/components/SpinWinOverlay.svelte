@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { Tween } from 'svelte/motion';
 	import { quartOut, backOut } from 'svelte/easing';
-	import { Container, Graphics, Rectangle, Sprite, Text } from 'pixi-svelte';
+	import { Container, Graphics, Rectangle, SpineProvider, SpineTrack, Sprite, Text } from 'pixi-svelte';
 	import { CanvasSizeRectangle, MainContainer } from 'components-layout';
 	import { OnHotkey } from 'components-shared';
 	import { bookEventAmountToWinCurrencyString } from 'utils-shared/amount';
@@ -146,6 +146,27 @@
 		if (spinWinOverlay.tier === 'max') return 'MAX WIN';
 		return null;
 	});
+
+	/** Banner Spine bounds from win.json (skeleton units, y down): 1629 wide, centre and bottom edge. */
+	const KC_WIN_BANNER = { width: 1629, centreX: -11.5, bottom: 222.4 } as const;
+	const KC_WIN_ANIMATION = {
+		big: 'big',
+		superwin: 'super',
+		mega: 'mega',
+		epic: 'epic',
+		max: 'max',
+	} as const;
+	const kcWinReady = $derived(Boolean(stateApp.loadedAssets?.kcWin));
+	const kcWinAnimation = $derived.by(() => {
+		const tier = spinWinOverlay.tier;
+		return tier && tier in KC_WIN_ANIMATION
+			? KC_WIN_ANIMATION[tier as keyof typeof KC_WIN_ANIMATION]
+			: null;
+	});
+	const kcWinScale = $derived(
+		((spinWinOverlay.tier === 'max' ? winLayout.maxPopupWidth : winLayout.popupWidth) * 1.1) /
+			KC_WIN_BANNER.width,
+	);
 
 	const isMaxWinTier = $derived(spinWinOverlay.tier === 'max');
 	const maxWinSpineReady = $derived(Boolean(stateApp.loadedAssets?.bigwin));
@@ -314,7 +335,21 @@
 					scale={amountScale.current}
 					sortableChildren={true}
 				>
-				{#if isMaxWinTier && maxWinSpineReady}
+				{#if kcWinReady && kcWinAnimation}
+					<!-- Nov 28 2026 art pack: one banner Spine, a 1 s clip per tier that holds its last frame. -->
+					{#key kcWinAnimation}
+						<Container zIndex={1} alpha={spinWinOverlay.labelScale} eventMode="none">
+							<SpineProvider
+								key="kcWin"
+								x={-KC_WIN_BANNER.centreX * kcWinScale}
+								y={popupSpriteY - KC_WIN_BANNER.bottom * kcWinScale}
+								scale={kcWinScale}
+							>
+								<SpineTrack trackIndex={0} animationName={kcWinAnimation} loop={false} />
+							</SpineProvider>
+						</Container>
+					{/key}
+				{:else if isMaxWinTier && maxWinSpineReady}
 					{#key spinWinOverlay.countUpSession}
 						<Container
 							zIndex={1}

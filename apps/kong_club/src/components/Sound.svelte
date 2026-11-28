@@ -3,7 +3,7 @@
 
 	export type EmitterEventSound =
 		| { type: 'soundMusic'; name: MusicName }
-		| { type: 'soundOnce'; name: SoundEffectName; forcePlay?: boolean }
+		| { type: 'soundOnce'; name: SoundEffectName; forcePlay?: boolean; rate?: number }
 		| { type: 'soundLoop'; name: SoundEffectName }
 		| { type: 'soundStop'; name: SoundName }
 		| { type: 'soundFade'; name: SoundName; from: number; to: number; duration: number }
@@ -39,8 +39,8 @@
 	const musicEnabled = () =>
 		!PUBLIC_LOCAL_DEV && stateSoundDerived.volumeMusic() > 0;
 
-	const sfxEnabled = () =>
-		!PUBLIC_LOCAL_DEV && stateSoundDerived.volumeSoundEffect() > 0;
+	/** Nov 18: dev plays sound effects too (Ryan), now that they are Kong Club's own. */
+	const sfxEnabled = () => stateSoundDerived.volumeSoundEffect() > 0;
 
 	const stopAtlasMusic = () => {
 		sound.stop({ name: 'bgm_main' });
@@ -104,9 +104,11 @@
 			if (!sfxEnabled()) return;
 			sound.players.loop.play({ name });
 		},
-		soundOnce: ({ name, forcePlay }) => {
+		soundOnce: ({ name, forcePlay, rate }) => {
 			if (!sfxEnabled()) return;
 			sound.players.once.play({ name, forcePlay });
+			// Pitch step (reel landings left to right, tumble chain build-up), as in Maia's Mysteries.
+			if (rate && rate !== 1) sound.players.once.rate({ name, rate });
 		},
 		soundStop: ({ name }) => {
 			if (name === 'bgm_winlevel_max') stopMaxWinMusic();

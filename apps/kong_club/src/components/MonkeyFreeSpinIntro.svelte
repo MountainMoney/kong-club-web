@@ -82,6 +82,8 @@
 	const overlayTween = new Tween(0);
 	/** VA1: GG foliage `exit` clip (0.47 s) plays as the card fades out. */
 	let foliageExiting = $state(false);
+	/** VA9: GG foliage `exit` clip is 0.47 s; the board comes in over the same beat. */
+	const FOLIAGE_EXIT_MS = 560;
 	/** GG `Zg`: the continue prompt's own fade. */
 	const ctaTween = new Tween(0);
 	let introTweensSynced = false;
@@ -372,6 +374,25 @@
 		const openCurtain = options?.openCurtain ?? true;
 		foliageExiting = true;
 		const outMs = bonusScreenAnimMs(GG_INTRO_CARD.contentOutMs);
+		if (openCurtain && !options?.coverEasing) {
+			// VA9 (Nov 19, law): "when I click, it goes out ... it doesn't need to do this fade."
+			// The foliage plays its exit while the card text leaves and the bonus board comes
+			// straight in. No dark cover in between. The curtain is shut at alpha 0 here, so
+			// opening it is instant and invisible.
+			options?.beforeOpen?.();
+			const boardInMs = bonusScreenAnimMs(FOLIAGE_EXIT_MS);
+			await Promise.all([
+				overlayTween.set(0, { duration: outMs, easing: ggEaseOutCubic }),
+				ctaTween.set(0, { duration: outMs, easing: ggEaseOutCubic }),
+				playfieldTween.set(1, { duration: boardInMs, easing: ggEaseOutCubic }),
+				waitForTimeout(boardInMs),
+			]);
+			show = false;
+			stateBonusIntro.playfieldAlpha = 1;
+			resetBonusIntroPresentation();
+			await context.eventEmitter.broadcastAsync({ type: 'blackScreenFadeOut' });
+			return;
+		}
 		await Promise.all([
 			overlayTween.set(0, { duration: outMs, easing: ggEaseOutCubic }),
 			ctaTween.set(0, { duration: outMs, easing: ggEaseOutCubic }),

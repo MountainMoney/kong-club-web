@@ -8,7 +8,9 @@
 	import {
 		canRequestBoardSpinSkip,
 		requestSpinSkip,
+		stateSpinSkip,
 	} from '../game/spinSkip.svelte';
+	import { isSlamstopDisabled } from '../game/jurisdiction';
 
 	/**
 	 * Explicit tap anywhere (release) to skip — not pointer-down / hold.
@@ -47,7 +49,15 @@
 	const onpress = () => {
 		const heldMs = performance.now() - pointerDownAt;
 		if (heldMs > MAX_SKIP_TAP_MS) return;
-		tryPointerSkip(() => requestSpinSkip());
+		tryPointerSkip(() => {
+			// VA14 (Nov 27 2026, Ryan in free spins: "when I click it doesn't skip"): a free spin
+			// has no spin button to stop the reels, and a tap only hurried the waits. The tap now
+			// also lands the falling board at once, like the stop button does in the base game.
+			const landNow =
+				stateGame.gameType === 'freegame' && stateSpinSkip.reelsRolling && !isSlamstopDisabled();
+			requestSpinSkip();
+			if (landNow) context.stateGameDerived.enhancedBoard.stop();
+		});
 	};
 </script>
 

@@ -8,6 +8,7 @@ import { stateGame } from './stateGame.svelte';
 import { eventEmitter } from './eventEmitter';
 import { spinWinOverlay, runSkipWinCount } from './spinWinOverlay.svelte';
 import { isFsIntroBlocked, endFsIntroBlock } from './gameplayLock.svelte';
+import { isSlamstopDisabled } from './jurisdiction';
 
 export const stateSpinSkip = $state({
 	active: false,
@@ -34,6 +35,9 @@ export const clearWinPresentationSkipUsed = () => {
 };
 
 export const canRequestSpinSkip = () => {
+	// Jurisdiction disables slam stop: reels, tumbles and the coin game play out in full.
+	// Only the win count-up (after the outcome is shown) may still be skipped.
+	if (isSlamstopDisabled()) return hasSkippableWinPresentation();
 	// Cascades must stay skippable — tumbleAnimating used to hard-block skip and break flow.
 	return (
 		stateSpinSkip.active ||
@@ -71,6 +75,10 @@ const skipWinPresentation = () => {
 
 export const requestSpinSkip = () => {
 	if (!canRequestSpinSkip()) return;
+	if (isSlamstopDisabled()) {
+		if (skipWinPresentation()) eventEmitter.broadcast({ type: 'winSkip' });
+		return;
+	}
 	// VA7: inside a coin game a click only hurries the step on screen. A leftover win display
 	// (e.g. the tumble win before the coins) must not turn it into winSkip, which ends every step.
 	if (stateSpinSkip.coinFeatureRunning && !spinWinOverlay.counting) {

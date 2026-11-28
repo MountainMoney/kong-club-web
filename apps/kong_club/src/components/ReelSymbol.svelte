@@ -16,7 +16,7 @@
 	} from '../game/coinFeatureCover.svelte';
 	import { CLUSTER_CONNECT_SCALE_PEAK } from '../game/clusterConnectionTempo';
 	import { stateClusterConnectMotion } from '../game/clusterConnectMotion.svelte';
-	import { BOARD_DIMENSIONS, SYMBOL_SIZE } from '../game/constants';
+	import { BOARD_DIMENSIONS, KC_LANDING_SECONDS, SYMBOL_SIZE } from '../game/constants';
 	import { stateSpinSkip } from '../game/spinSkip.svelte';
 	import { isTurboSpinHeld } from '../game/spinSpeed.svelte';
 	import {
@@ -61,6 +61,23 @@
 	let landFootY = $state(0);
 	let landSquashArmed = false;
 	let landSquashRaf = 0;
+	/**
+	 * Nov 28 2026 art pack: symbols with a `landing` clip play it when they reach their cell,
+	 * in place of the code squash below (both together read as a double bounce).
+	 */
+	let artLanding = $state(false);
+	let artLandingTimer: ReturnType<typeof setTimeout> | undefined;
+	const hasArtLanding = $derived(
+		'animationEnd' in getSymbolInfo({ rawSymbol: props.reelSymbol.rawSymbol, state: 'land' }),
+	);
+	const stopArtLanding = () => {
+		clearTimeout(artLandingTimer);
+		artLanding = false;
+	};
+	/** State the art is drawn in: the reel's own state, or `land` while the landing clip plays. */
+	const drawState = $derived(
+		artLanding && props.reelSymbol.symbolState === 'static' ? 'land' : props.reelSymbol.symbolState,
+	);
 
 	const resetLandSquash = () => {
 		landScaleX = 1;
@@ -78,6 +95,13 @@
 		stopLandSquash();
 		// Keep turbo / skip snappy; A4's 500 ms spring is the normal-speed land.
 		if (stateSpinSkip.forceSkip || isTurboSpinHeld()) {
+			return;
+		}
+		if (hasArtLanding) {
+			stopArtLanding();
+			artLanding = true;
+			// Safety net: the clip's own `complete` normally ends it.
+			artLandingTimer = setTimeout(stopArtLanding, KC_LANDING_SECONDS * 1000 + 250);
 			return;
 		}
 		const start = performance.now();
@@ -102,7 +126,38 @@
 		tick();
 	};
 
-	onMount(() => () => cancelAnimationFrame(landSquashRaf));
+	onMount(() => () => {
+		cancelAnimationFrame(landSquashRaf);
+		clearTimeout(artLandingTimer);
+	});
+	/**
+	 * VA14 (Nov 27 2026, Ryan: "the symbols are flashing"): the board used to snap dark the
+	 * moment a win showed, winners included, then snap back. Now the winners stay at full
+	 * brightness and play the artist's win clip; the rest ease down and ease back.
+	 */
+	const OTHERS_BRIGHTNESS = 0.6;
+	const DIM_EASE_MS = 180;
+	let dimTarget = 1;
+	let dimRaf = 0;
+	const easeBrightness = (target: number) => {
+		if (target === dimTarget) return;
+		dimTarget = target;
+		cancelAnimationFrame(dimRaf);
+		if (stateSpinSkip.forceSkip) {
+			linkBrightness = target;
+			return;
+		}
+		const from = linkBrightness;
+		const start = performance.now();
+		const step = () => {
+			const t = Math.min(1, (performance.now() - start) / DIM_EASE_MS);
+			linkBrightness = from + (target - from) * (t * t * (3 - 2 * t));
+			if (t < 1) dimRaf = requestAnimationFrame(step);
+		};
+		step();
+	};
+	onMount(() => () => cancelAnimationFrame(dimRaf));
+
 	$effect(() => {
 		const beat = stateClusterConnectMotion.byKey[`${props.reelIndex}:${homeRow}`];
 		const others =
@@ -110,27 +165,24 @@
 			Object.keys(stateClusterConnectMotion.byKey).length > 0;
 		if (isPadding || !beat) {
 			connectScale = 1;
-			linkBrightness = others ? 0.55 : 1;
+			easeBrightness(others ? OTHERS_BRIGHTNESS : 1);
 			return;
 		}
+		easeBrightness(1);
 
 		let raf = 0;
 		const tick = () => {
 			if (stateSpinSkip.forceSkip || beat.duration <= 0) {
 				connectScale = 1;
-				linkBrightness = 1;
 				return;
 			}
 			const t = Math.min(1, (performance.now() - beat.startedAt) / beat.duration);
-			const eased = t * t * (3 - 2 * t);
-			linkBrightness = 0.72 + 0.28 * eased;
 			connectScale = 1 + (CLUSTER_CONNECT_SCALE_PEAK - 1) * Math.sin(t * Math.PI);
 			if (t < 1) {
 				raf = requestAnimationFrame(tick);
 				return;
 			}
 			connectScale = 1;
-			linkBrightness = 1;
 		};
 		tick();
 		return () => cancelAnimationFrame(raf);
@@ -146,6 +198,7 @@
 		if (y < homeY - SYMBOL_LAND_A4_ARM_ABOVE_PX) {
 			landSquashArmed = true;
 			stopLandSquash();
+			stopArtLanding();
 			return;
 		}
 		if (!landSquashArmed || y < homeY - 2) return;
@@ -186,6 +239,9 @@
 </script>
 
 {#if !isPadding}
+<!-- VA14 (Nov 27 2026, Ryan: "the symbols disappear and reappear"): a Spine symbol stays in the
+     animating layer for its whole life. Moving it between the two board layers each time it
+     started or ended a landing or win clip rebuilt it, and it was missing for a few frames. -->
 <SymbolWrap
 	x={getSymbolX(props.reelIndex)}
 	y={props.reelSymbol.symbolY.current + landFootY}
@@ -193,14 +249,13 @@
 	scaleY={shrinkScale.current * connectScale * landScaleY}
 	alpha={shrinkAlpha.current * coverAlpha}
 	tint={darken(linkBrightness)}
-	animating={symbolInfo.type === 'spine' &&
-		symbolInfo.assetKey !== 'coinMetal' &&
-		(props.reelSymbol.symbolState === 'land' || props.reelSymbol.symbolState === 'win')}
+	animating={symbolInfo.type === 'spine'}
 >
 	<Symbol
-		state={props.reelSymbol.symbolState}
+		state={drawState}
 		rawSymbol={props.reelSymbol.rawSymbol}
 		oncomplete={() => {
+			if (artLanding) stopArtLanding();
 			if (props.reelSymbol.symbolState === 'win') props.reelSymbol.oncomplete();
 			if (props.reelSymbol.symbolState === 'land') props.reelSymbol.symbolState = 'static';
 		}}

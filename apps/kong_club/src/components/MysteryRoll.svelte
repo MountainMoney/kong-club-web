@@ -98,10 +98,18 @@
 			alpha = t;
 			popScale = 0.6 + 0.4 * (1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2);
 		});
-		await animate(ROLL_MS, (t) => (pos = total * rollEase(t)));
+		let lastRow = 0;
+		await animate(ROLL_MS, (t) => {
+			pos = total * rollEase(t);
+			const row = Math.floor(pos);
+			if (row > lastRow) {
+				lastRow = row;
+				context.eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_mystery_tick', forcePlay: true });
+			}
+		});
 		pos = total;
 		landed = true;
-		context.eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_scatter_win_v2' });
+		context.eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_mystery_land' });
 		await animate(LAND_HOLD_MS, (t) => (landPulse = Math.sin(Math.min(1, t * 2.5) * Math.PI)));
 		await animate(FADE_MS, (t) => (alpha = 1 - t));
 		show = false;

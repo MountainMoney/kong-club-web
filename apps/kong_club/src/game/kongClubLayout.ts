@@ -106,6 +106,8 @@ const landscapeFitBand = (main: {
 	return { top: toMain(gap), bottom: toMain(barTop + 14 * (canvasH / 1080)) };
 };
 
+const PORTRAIT_GRID_W_RATIO = 0.84;
+
 export const getMonkeyBoardLayout = (
 	_layoutType: LayoutMode,
 	main: { width: number; height: number; x?: number; y?: number; scale?: number },
@@ -116,9 +118,11 @@ export const getMonkeyBoardLayout = (
 } => {
 	const base = baseFrameSize();
 	const portrait = main.height > main.width * 1.05;
-	// Portrait: symbol grid ≈ 90% of the playfield width, sitting in the upper half.
+	// Portrait: symbol grid ≈ 84% of the playfield width, sitting in the upper half.
+	// Nov 27 2026: was 90%, which pushed the frame posts off both screen edges on phones
+	// (posts span about 1.13x the grid). 84% keeps the posts on screen with a small margin.
 	const targetFrameW = portrait
-		? main.width * 0.9 * (base.w / MM_BASE_GRID.w)
+		? main.width * PORTRAIT_GRID_W_RATIO * (base.w / MM_BASE_GRID.w)
 		: main.width * MOCKUP_FRAME_W_RATIO;
 	let scale = targetFrameW / base.w;
 	const frameH = base.h * scale;
@@ -296,13 +300,18 @@ export const fitTitleBelowTop = <T extends { y: number; width: number; anchor: {
 
 /** Empty / fill bar art shares the board/border canvas (1564×1194). */
 export const PROGRESS_BAR_CANVAS = { w: 1564, h: 1194 } as const;
-/** Green fill opaque rect on that canvas (inset inside the maroon track). */
-export const PROGRESS_BAR_FILL_RECT = { x: 334, y: 138, w: 897, h: 34 } as const;
+/**
+ * Green fill opaque rect on that canvas (inset inside the brown track).
+ * VA14 (Nov 27 2026, Ryan: "you invented the bar ... the bar is supposed to be where these
+ * vines are"): the bar sits inside the vine loop on top of the frame (track 322,113 950x26),
+ * not on the wooden beam. Built by kc-art-gen/build_bar_rail.py from the pack's two strips.
+ */
+export const PROGRESS_BAR_FILL_RECT = { x: 325, y: 116, w: 944, h: 20 } as const;
 
 /** Top-slot meter — board-local, same transform as wood/vines. */
 export const MONKEY_PROGRESS_BAR = {
-	/** Under the vine frame (z 100) so the meter shows through the top slot. */
-	zIndex: 90,
+	/** Under the vine frame (z 100), so the vine loop draws over the bar's edges. */
+	zIndex: 99,
 } as const;
 
 /** Full-canvas bar overlay aligned to BOARD_FRAME_INNER (slot sits above the 6×5). */

@@ -6,6 +6,7 @@
 	import { ensureFredokaOneFont } from '../game/introFont';
 	import { readCanvasSize, usePortraitDesignSpace } from '../game/desktopLayout';
 	import { getDesignSize, getMainLayoutScale } from '../game/summitToolbarLayout';
+	import { logoFile } from '../game/cardArt.svelte';
 	import { splashFeaturePanels } from '../game/splashCarousel';
 	import { splashHeroForPanel, splashHeroTextureKeys } from '../game/splashIntroContent';
 	import './ui/summit/summitType.css';
@@ -33,7 +34,7 @@
 
 	const symbolSrc = (key: string) => assetUrl(`/assets/sprites/monkeySymbols/${key}.png`);
 	const maxWinSrc = assetUrl('/assets/monkey/ui/intro_card_10000x.png');
-	const titleSrc = assetUrl('/assets/sprites/monkeySymbols/title_art.png');
+	const titleSrc = assetUrl(`/assets/sprites/monkeySymbols/${logoFile()}`);
 
 	let leaveTimer: ReturnType<typeof setTimeout> | undefined;
 

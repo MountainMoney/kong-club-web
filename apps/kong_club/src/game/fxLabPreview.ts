@@ -390,3 +390,16 @@ export const previewToolbarPulse = () =>
 		stateBet.winBookEventAmount = prev;
 		stateFxLab.forceToolbarWinPreview = false;
 	});
+
+/** VA9 dev panel: a real Mystery Bonus buy book. */
+export const previewForceMysteryBook = () =>
+	runFxLabPreview(
+		'Force Mystery Bonus book',
+		async () => {
+			// Mystery books open on their bonus mode (no trigger event). Pick one at random so the
+			// demo lands on See, Hear or Speak like a real buy.
+			const index = Math.floor(Math.random() * 200);
+			await forceBookAndSpin('bonus_mystery', index, 'bonus_mystery');
+		},
+		sticky,
+	);

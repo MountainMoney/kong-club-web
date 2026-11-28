@@ -1,12 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	import ModalError from 'components-ui-html/src/components/ModalError.svelte';
-	import ModalInsufficientBalance from './modals/ModalInsufficientBalance.svelte';
+	import KcSystemPopup from './modals/KcSystemPopup.svelte';
 	import ModalBetMenu from 'components-ui-html/src/components/ModalBetMenu.svelte';
 	import MonkeyModalBuyBonus from './modals/MonkeyModalBuyBonus.svelte';
 	import ModalAutoSpin from 'components-ui-html/src/components/ModalAutoSpin.svelte';
-	import ModalAutoSpinMessage from 'components-ui-html/src/components/ModalAutoSpinMessage.svelte';
 	import MonkeyModalPayTable from './modals/MonkeyModalPayTable.svelte';
 	import ModalSettings from 'components-ui-html/src/components/ModalSettings.svelte';
 
@@ -17,12 +15,11 @@
 	const props: Props = $props();
 </script>
 
-<ModalError />
-<ModalInsufficientBalance />
+<!-- Nov 27 2026: one themed card for errors, funds and autoplay notices (as in MM). -->
+<KcSystemPopup />
 <ModalBetMenu />
 <MonkeyModalBuyBonus />
 <ModalAutoSpin />
-<ModalAutoSpinMessage />
 <MonkeyModalPayTable>
 	{@render props.version()}
 </MonkeyModalPayTable>

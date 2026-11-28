@@ -23,6 +23,7 @@ import {
 	stateAnte,
 	statePublishedCosts,
 } from '../stateAnte.svelte';
+import { genCardKey, stateCardArt } from '../cardArt.svelte';
 import { BONUS_BUY } from './constants';
 
 export type CardCut = 'desktop' | 'wide' | 'mobile' | 'confirm';
@@ -52,6 +53,10 @@ export type BonusOffer = {
 	slider?: { level: number; levels: number; labels: string[]; caption: string };
 	lettering?: string;
 	prop?: { key: string; spot: Partial<Record<CardCut, ArtSpot>> };
+	/** Nov 21: the hero is painted into the backdrop (AI card art), so no art sprite is drawn. */
+	artBaked?: boolean;
+	/** VA10: shown while the AI backdrop is still loading. */
+	fallbackBackdrop?: Record<CardCut, string>;
 };
 
 const artScale = BONUS_BUY.artScale;
@@ -75,7 +80,20 @@ const spots = (width: number, height: number): BonusOffer['artSpot'] => ({
  * card) instead of the GG exports: Ante/Feature day jungle, See sunny, Hear midnight,
  * Trifecta/Mystery the torch-lit Speak scene. Built by scripts/make-card-backdrops.py into kc-cards/.
  */
-const backdrop = (name: string): BonusOffer['backdrop'] => ({
+const backdrop = (name: string): BonusOffer['backdrop'] => {
+	const set = stateCardArt.set;
+	if (set !== 'old') {
+		return {
+			desktop: genCardKey(set, 'Desktop', name),
+			wide: genCardKey(set, 'Desktop', name),
+			mobile: genCardKey(set, 'Mobile', name),
+			confirm: genCardKey(set, 'Confirm', name),
+		};
+	}
+	return oldBackdrop(name);
+};
+
+const oldBackdrop = (name: string): BonusOffer['backdrop'] => ({
 	desktop: `kcCardDesktop${name}`,
 	wide: `kcCardDesktop${name}`,
 	mobile: `kcCardMobile${name}`,
@@ -208,6 +226,8 @@ export const bonusOffers = (): BonusOffer[] => {
 			art: seed.art,
 			artSpot: tuneArt(seed.id, spots(seed.artSize.width, seed.artSize.height)),
 			backdrop: backdrop(seed.theme),
+			artBaked: stateCardArt.set !== 'old',
+			fallbackBackdrop: oldBackdrop(seed.theme),
 			tier: measured ? volatilityStarCount(measured) : 0,
 			title: seed.title ?? (modeKey ? paytableModeLabel(modeKey) : seed.id),
 			body: bonusDescriptionCopy(seed.body),

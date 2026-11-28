@@ -14,7 +14,8 @@
 
 	import { getContext } from '../game/context';
 	import { assetUrl } from '../game/assetUrl';
-	import { usePortraitDesignSpace } from '../game/desktopLayout';
+	import { isPortraitViewport, usePortraitDesignSpace } from '../game/desktopLayout';
+	import { isStageFrame } from '../game/stageShell';
 	import { ensureFredokaOneFont } from '../game/introFont';
 	import { getMonkeyMascotLayout, getMonkeyUnifiedFrameLayout } from '../game/kongClubLayout';
 	import { DropShadowFilter } from 'pixi-filters';
@@ -54,6 +55,8 @@
 	} from '../game/introCinematic';
 	import { INTRO_DIM, introBackgroundBlur, stateIntroCinematic } from '../game/introCinematicState.svelte';
 	import { playIntroSfx, preloadIntroSfx } from '../game/introSfx';
+	import { stateIntroCardArt } from '../game/cardArt.svelte';
+	import { INTRO_CARD_META } from '../game/introCardArt';
 	import GgFoliage from './GgFoliage.svelte';
 	import IntroNode from './IntroNode.svelte';
 
@@ -74,6 +77,10 @@
 
 	// ── art: KC cards split into GG's posts / sign / text layers ───────────
 	const CARD_KEYS = ['coins', 'maxwin', 'mystery'] as const;
+	/** Title-card art version (dev panel): '1' / '2' new signs, 'old' the original. */
+	const introSet = stateIntroCardArt.set;
+	/** VA13: set N = new border N (one frame for all three cards) with the round-2 art. */
+	const genMeta = (k: string) => (introSet !== 'old' ? INTRO_CARD_META[introSet]?.[k] : undefined);
 	/** Fractions of each card (cards_meta.json from build_cards.py). */
 	const CARD_META = {
 		coins: { aspect: 0.731041, sign: [0.150129, 0.128121, 0.859536, 0.473387], text: [0.221005, 0.558643, 0.775129, 0.796985] },
@@ -97,15 +104,18 @@
 	// Card-local geometry (GG Q0 box: 421.2 × 554.4, origin at centre).
 	const U = CARD_BOX.h / 2; // GG `u`
 	const cardGeo = CARD_KEYS.map((k) => {
-		const m = CARD_META[k];
+		const m = genMeta(k) ?? { ...CARD_META[k], box: CARD_META[k].sign };
 		const h = CARD_BOX.h;
 		const w = h * m.aspect;
 		const fx = (f: number) => (f - 0.5) * w;
 		const fy = (f: number) => (f - 0.5) * h;
-		const sign = { x: fx((m.sign[0] + m.sign[2]) / 2), y: fy((m.sign[1] + m.sign[3]) / 2), w: (m.sign[2] - m.sign[0]) * w, h: (m.sign[3] - m.sign[1]) * h };
-		const text = { x: fx((m.text[0] + m.text[2]) / 2), y: fy((m.text[1] + m.text[3]) / 2), w: (m.text[2] - m.text[0]) * w, h: (m.text[3] - m.text[1]) * h };
-		// GG hangs the sign from q2e (1.7, −165.6): 43.3% down its 437.5px sign.
-		const pivot = { x: sign.x, y: sign.y - sign.h / 2 + sign.h * 0.433 };
+		const rect = (r: readonly number[]) => ({ x: fx((r[0] + r[2]) / 2), y: fy((r[1] + r[3]) / 2), w: (r[2] - r[0]) * w, h: (r[3] - r[1]) * h });
+		const box = rect(m.box);
+		// Nov 21: the new signs (art bursting over the top) are bigger than the frame's top box.
+		const sign = rect(m.sign);
+		const text = rect(m.text);
+		// GG hangs the sign from q2e (1.7, −165.6): 43.3% down its 437.5px sign. Pivot stays on the frame box.
+		const pivot = { x: box.x, y: box.y - box.h / 2 + box.h * 0.433 };
 		return { w, h, sign, text, pivot };
 	});
 
@@ -357,6 +367,9 @@
 	const canvas = () => context.stateLayoutDerived.canvasSizes();
 	const isPortrait = () => {
 		const c = canvas();
+		// Nov 27 2026: inside the fixed stage a phone is always 1080x1920, which the old
+		// short-side test (<= 700) read as desktop, so phones got the tiny three-in-a-row cards.
+		if (isStageFrame()) return isPortraitViewport(c.width, c.height);
 		return usePortraitDesignSpace(c.width, c.height);
 	};
 	const layout = () => (isPortrait() ? LAYOUT_PORTRAIT : LAYOUT_DESKTOP);
@@ -697,12 +710,21 @@
 	const INTRO_DIR = '/assets/sprites/intro';
 	const loadAssets = async () => {
 		const urls: string[] = [];
-		CARD_KEYS.forEach((k) => ['posts', 'sign', 'text'].forEach((p) => urls.push(assetUrl(`${INTRO_DIR}/card_${k}_${p}.webp`))));
+		const fileOf = (k: string, p: string) => {
+			if (!genMeta(k) || p === 'text') return assetUrl(`${INTRO_DIR}/card_${k}_${p}.webp`);
+			return assetUrl(`${INTRO_DIR}/gen${introSet}/${p === 'posts' ? 'card_posts' : `card_${k}_sign`}.webp`);
+		};
+		CARD_KEYS.forEach((k) =>
+			['posts', 'sign', 'text'].forEach((p) => {
+				const url = fileOf(k, p);
+				if (!urls.includes(url)) urls.push(url);
+			}),
+		);
 		const [tex, sheet] = await Promise.all([
 			PIXI.Assets.load<PIXI.Texture>(urls),
 			PIXI.Assets.load<PIXI.Spritesheet>(assetUrl(`${INTRO_DIR}/fx.json`)),
 		]);
-		const get = (k: string, p: string) => tex[assetUrl(`${INTRO_DIR}/card_${k}_${p}.webp`)];
+		const get = (k: string, p: string) => tex[fileOf(k, p)];
 		CARD_KEYS.forEach((k, i) => {
 			const cn = cards[i];
 			const g = cardGeo[i];

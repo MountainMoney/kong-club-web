@@ -69,7 +69,11 @@
 		paylineVisibleRowToBookRow,
 	} from '../game/utils';
 	import { BOARD_DIMENSIONS, zIndexes } from '../game/constants';
-	import { clearWinPresentationSkipUsed, skippableDelay } from '../game/spinSkip.svelte';
+	import {
+		clearWinPresentationSkipUsed,
+		shouldBypassSkippableDelay,
+		skippableDelay,
+	} from '../game/spinSkip.svelte';
 	import {
 		beginCenterCountUp,
 		beginWinPresentation,
@@ -96,7 +100,7 @@
 		WIN_COUNT_FADE_OUT_MS,
 		WIN_COUNT_HOLD_MS,
 		WIN_COUNT_LABEL_BOUNCE_MS,
-		WIN_COUNT_MAX_HOLD_MS,
+		WIN_COUNT_TIER_HOLD_MS,
 		WIN_PRE_COUNTUP_BIG_HOLD_MS,
 		WIN_PRE_COUNTUP_HOLD_MS,
 		WIN_PRE_COUNTUP_MED_HOLD_MS,
@@ -111,6 +115,7 @@
 		shouldShowCenterWinCountUp,
 		winCountDurationMsRaw,
 		winCountTierRank,
+		winPresentationSpeedScale,
 	} from '../game/winCountTier';
 	import { winLevelMap, type WinLevel } from '../game/winLevelMap';
 	import {
@@ -467,6 +472,30 @@
 			endPaylinePhaseForCountUp();
 		}
 		skipToTotal = true;
+		holdDismissed = true;
+	};
+
+	/** Set by a tap / Space while the final amount is held, so the hold ends early. */
+	let holdDismissed = false;
+	const holdFinalAmount = (ms: number): Promise<void> => {
+		holdDismissed = false;
+		return new Promise((resolve) => {
+			const deadline = performance.now() + ms;
+			const poll = () => {
+				if (
+					holdDismissed ||
+					abortPresentation ||
+					shouldBypassSkippableDelay() ||
+					performance.now() >= deadline
+				) {
+					resolve();
+					return;
+				}
+				// Timer, not rAF: a hidden tab must still finish the hold.
+				setTimeout(poll, 50);
+			};
+			poll();
+		});
 	};
 
 	const winPositionsForReel = (winLines: WinLinePresent[], reelIndex: number): Position[] => {
@@ -807,13 +836,17 @@
 			if (abortPresentation || !isWinPresentationCurrent(generation)) return;
 		}
 
+		// Match MM: the final amount holds per tier (1.5 / 1.7 / 2.3 / 3 s), max win until a tap.
+		const tierHold = spinWinOverlay.tier ? WIN_COUNT_TIER_HOLD_MS[spinWinOverlay.tier] : WIN_COUNT_HOLD_MS;
 		const holdMs =
 			spinWinOverlay.tier === 'max'
-				? WIN_COUNT_MAX_HOLD_MS
+				? tierHold
 				: isFxLabActive()
 					? 600
-					: WIN_COUNT_HOLD_MS;
-		await skippableDelay(holdMs);
+					: countUpSkipped
+						? Math.min(tierHold, 900)
+						: Math.round(tierHold * winPresentationSpeedScale());
+		await holdFinalAmount(holdMs);
 		if (abortPresentation || !isWinPresentationCurrent(generation)) return;
 		await fadeCelebrationOut();
 	};

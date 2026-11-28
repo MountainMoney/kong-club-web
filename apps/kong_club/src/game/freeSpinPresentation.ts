@@ -17,6 +17,8 @@ import {
 	stripScattersFromBoard,
 } from './scatterAnticipation';
 import { scaleFeatureMs } from './winPresentationTempo';
+import { forceNormalSpeedForBonus } from './spinSpeed.svelte';
+import { BONUS_TRIGGER_HOLD_MS } from './clusterConnectionTempo';
 import { endFullBoardShrink } from './coinFeatureCover.svelte';
 import { clearLastTileLevels } from './lastTileLevels';
 import { playBlackScreenTransition } from './blackScreenTransition';
@@ -31,6 +33,30 @@ export const buyBonusTriggerPositions = (scatterCount: 3 | 4 | 5): Position[] =>
 	const reels =
 		scatterCount === 5 ? [0, 1, 2, 3, 4] : scatterCount === 3 ? [0, 2, 4] : [0, 2, 3, 5];
 	return reels.map((reel) => ({ reel, row: 3 }));
+};
+
+/**
+ * VA9 (Nov 19, law): the Mystery Bonus buy "drops two scatters in the first two reels every
+ * single time", then the rest decide the bonus: the third can land on reel 3 (then reels 4–5
+ * bait and miss) or tease all the way to the last reel. Hear and Speak follow the same idea.
+ * Presentation only: the book already holds the bonus.
+ */
+export const mysteryDropPositions = (scatterCount: 3 | 4 | 5): Position[] => {
+	const late = Math.random() < 0.5;
+	const reels =
+		scatterCount === 3
+			? late
+				? [0, 1, 5]
+				: [0, 1, 2]
+			: scatterCount === 4
+				? late
+					? [0, 1, 2, 5]
+					: [0, 1, 2, 3]
+				: late
+					? [0, 1, 2, 3, 5]
+					: [0, 1, 2, 3, 4];
+	// Book rows 1–5; vary them so the drop doesn't look planted on one line.
+	return reels.map((reel) => ({ reel, row: 1 + Math.floor(Math.random() * 5) }));
 };
 
 const clearScatterRollIn = () => {
@@ -49,6 +75,7 @@ export const presentBuyBonusFreeSpinEntry = async ({
 }: {
 	tier?: number;
 } = {}) => {
+	forceNormalSpeedForBonus();
 	eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_superfreespin' });
 	await eventEmitter.broadcastAsync({ type: 'uiHide' });
 	await eventEmitter.broadcastAsync({ type: 'transition' });
@@ -73,18 +100,25 @@ export const presentBuyBonusFreeSpinTrigger = async ({
 	animateSymbols,
 	tier = 1,
 	keepBoard = scatterCount >= 4,
+	positions: givenPositions,
+	tease = false,
 }: {
 	scatterCount: 3 | 4 | 5;
 	animateSymbols: AnimateSymbols;
 	tier?: number;
 	keepBoard?: boolean;
+	/** Where the scatters land (default: the fixed buy layout). */
+	positions?: Position[];
+	/** VA9 Mystery: play the anticipation tease on the reels after the first two scatters. */
+	tease?: boolean;
 }) => {
-	const positions = buyBonusTriggerPositions(scatterCount);
+	forceNormalSpeedForBonus();
+	const positions = givenPositions ?? buyBonusTriggerPositions(scatterCount);
 	const sourceBoard = stripScattersFromBoard(
 		stateGameDerived.boardRaw().map((reel) => reel.map((symbol) => ({ ...symbol }))),
 	);
 	const landingBoard = placeScattersOnBoard(sourceBoard, positions);
-	const anticipation = resolveRevealAnticipation(landingBoard, undefined, { skip: true });
+	const anticipation = resolveRevealAnticipation(landingBoard, undefined, { skip: !tease });
 
 	stateGame.gameType = 'basegame';
 	eventEmitter.broadcast({ type: 'boardFrameGlowHide' });
@@ -99,7 +133,7 @@ export const presentBuyBonusFreeSpinTrigger = async ({
 		void stateGameDerived.enhancedBoard.preSpin({});
 	}
 	try {
-		await withForceSkipSpin(() =>
+		const landSpin = () =>
 			stateGameDerived.enhancedBoard.spin({
 				revealEvent: {
 					index: 0,
@@ -108,8 +142,9 @@ export const presentBuyBonusFreeSpinTrigger = async ({
 					anticipation,
 					gameType: 'basegame',
 				},
-			}),
-		);
+			});
+		// VA9: the Mystery drop plays its tease at normal pace; other buys still slam in.
+		await (tease ? landSpin() : withForceSkipSpin(landSpin));
 	} finally {
 		stateSlots.isPreSpinning = false;
 		endReelsRolling();
@@ -141,13 +176,18 @@ export const presentScatterFreeSpinIntro = async ({
 	/** Kept for callers. Entry no longer shrinks the board away before the bonus. */
 	keepBoard?: boolean;
 }) => {
+	forceNormalSpeedForBonus();
 	beginFsIntroBlock();
 	try {
 		eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_scatter_win_v2' });
 		// Leave the scatter-trigger board up. Shrinking it stuck every symbol at
 		// scale 0, so the bonus opened on empty wood. The first bonus spin falls
 		// this board out as the new one drops in.
-		await animateSymbols({ positions });
+		// Pacing guide: the trigger is held on the board (scatters animating) before the intro.
+		await Promise.all([
+			animateSymbols({ positions }),
+			skippableDelay(scaleFeatureMs(BONUS_TRIGGER_HOLD_MS[0], BONUS_TRIGGER_HOLD_MS[1])),
+		]);
 		void _keepBoard;
 		eventEmitter.broadcast({ type: 'soundOnce', name: 'sfx_superfreespin' });
 		await playBlackScreenTransition(

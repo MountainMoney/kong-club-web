@@ -164,7 +164,7 @@ export const UI_COLOR = {
 	chipAlpha: 0.08,
 	shadowAlpha: 0.4,
 	highlightAlpha: 0.1,
-	accent: 0xffd201,
+	accent: 0xa8da52, // VA14 (Nov 27 2026): the green of the Trifecta button highlight, was yellow 0xffd201
 	// Figma: 30:1363: a lit chip trades its highlight for an accent outline
 	activeBorderAlpha: 0.5,
 	// Figma: 45:219: a disabled chip only dims its icon (darkened at full opacity, not faded)
@@ -327,7 +327,7 @@ export const BONUS_BUY_COLOR = {
 	title: 0xf5dd99,
 	text: 0xffffff,
 	label: 0x999999,
-	accent: 0xffd201,
+	accent: 0xa8da52, // VA14 (Nov 27 2026): the green of the Trifecta button highlight, was yellow 0xffd201
 	ink: 0x000000,
 } as const;
 

@@ -80,6 +80,16 @@
 
 	const betGrid = $derived(grid(bets.length, mobile ? B.mobileColumns : B.columns, B.cell));
 	const autoGrid = grid(A.rounds.length, A.columns, A.cell, A.top);
+	/**
+	 * Nov 27 2026 (Ryan: match MM, its Penguin Club autoplay): nothing is picked when the panel
+	 * opens, and ACTIVATE stays greyed out until a round count is chosen. Picking a count no
+	 * longer starts autoplay by itself.
+	 */
+	const autoPanelHeight = autoGrid.height + cell.height + cell.gap;
+	let autoChoice = $state<number | null>(null);
+	$effect(() => {
+		if (popup !== 'auto') autoChoice = null;
+	});
 	const menuHeight = $derived(bonus ? M.bonusHeight : M.height);
 
 	const place = (width: number, height: number, x: number) => {
@@ -280,10 +290,22 @@
 			icon={rounds === Infinity ? 'ggUiIconInfinity' : undefined}
 			iconSize={A.infinity}
 			label={`${rounds === Infinity ? '' : rounds}`}
-			active={rounds === autoPick}
-			onpress={() => onauto(rounds)}
+			active={rounds === autoChoice}
+			onpress={() => (autoChoice = rounds)}
 		/>
 	{/each}
+	<UiChip
+		x={P.pad}
+		y={autoGrid.height - P.pad + cell.gap}
+		width={autoGrid.width - P.pad * 2}
+		height={cell.height}
+		label="ACTIVATE"
+		active={autoChoice !== null}
+		disabled={autoChoice === null}
+		onpress={() => {
+			if (autoChoice !== null) onauto(autoChoice);
+		}}
+	/>
 {/snippet}
 
 {#snippet betsBody()}
@@ -304,7 +326,7 @@
 {#if popup === 'menu'}
 	{@render panel(M.width, menuHeight, M.x, menuBody)}
 {:else if popup === 'auto'}
-	{@render panel(autoGrid.width, autoGrid.height, A.right - autoGrid.width, autoBody)}
+	{@render panel(autoGrid.width, autoPanelHeight, A.right - autoGrid.width, autoBody)}
 {:else if popup === 'bets'}
 	{@render panel(betGrid.width, betGrid.height, B.right - betGrid.width, betsBody)}
 {/if}

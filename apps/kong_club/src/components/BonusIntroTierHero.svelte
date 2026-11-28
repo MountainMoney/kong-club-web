@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { Container, Sprite } from 'pixi-svelte';
 
+	import type { Texture } from 'pixi.js';
+
 	import type { MonkeyBonusTier } from '../game/bonusIntroContent';
+	import { genIntroKey, stateCardArt } from '../game/cardArt.svelte';
 	import { hasLoadedAssetTexture } from '../game/introAssets';
 
 	type Props = {
@@ -31,6 +34,16 @@
 	const mascotY = $derived(showTokens ? Math.round(-groupH * 0.5 + mascotSize * 0.5) : 0);
 	const tokenRowY = $derived(Math.round(groupH * 0.5 - tokenSize * 0.5));
 
+	// Nov 21: the AI hero (mascot covering eyes / ears / mouth) replaces mascot + tokens.
+	const genKey = $derived(
+		stateCardArt.set === 'old' ? '' : genIntroKey(stateCardArt.set, props.tier),
+	);
+	const genReady = $derived(!!genKey && hasLoadedAssetTexture(props.loadedAssets, genKey));
+	const genTexture = $derived(genReady ? (props.loadedAssets[genKey] as Texture) : null);
+	const genScale = $derived(
+		genTexture ? displaySize / Math.max(genTexture.width, genTexture.height) : 1,
+	);
+
 	const mascotReady = $derived(hasLoadedAssetTexture(props.loadedAssets, 'monkeyMascot'));
 	const tokenReady = $derived(hasLoadedAssetTexture(props.loadedAssets, tokenKey));
 
@@ -42,7 +55,9 @@
 </script>
 
 <Container x={props.x ?? 0} y={props.y}>
-	{#if mascotReady}
+	{#if genTexture}
+		<Sprite key={genKey} anchor={0.5} x={0} y={0} scale={{ x: genScale, y: genScale }} />
+	{:else if mascotReady}
 		<Sprite
 			key="monkeyMascot"
 			anchor={0.5}
@@ -52,7 +67,7 @@
 			height={mascotSize}
 		/>
 	{/if}
-	{#if showTokens && tokenReady}
+	{#if !genTexture && showTokens && tokenReady}
 		{#each tokenXs as tx, i (i)}
 			<Sprite
 				key={tokenKey}

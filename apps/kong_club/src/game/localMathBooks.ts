@@ -268,3 +268,9 @@ export async function getMathBookByIndex(mode: string, index: number): Promise<M
 	}
 	return book;
 }
+
+// Dev only: lets a console test force the next result (used to test autoplay through a bonus).
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+	(window as unknown as { __kcForceBook?: typeof setForcedNextBookIndex }).__kcForceBook =
+		setForcedNextBookIndex;
+}

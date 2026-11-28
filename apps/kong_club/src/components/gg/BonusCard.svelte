@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Texture } from 'pixi.js';
-	import { BaseSprite, Container, Graphics, Rectangle, Sprite, Text } from 'pixi-svelte';
+	import { BaseSprite, Container, Graphics, Rectangle, Sprite, Text, getContextApp } from 'pixi-svelte';
 
 	import {
 		BONUS_BUY,
@@ -48,6 +48,22 @@
 		onpress?: () => void;
 		onslide?: (level: number) => void;
 	} = $props();
+	/** A press that started on the card face (VA14 whole-card tap). */
+	let faceDown = false;
+
+	// VA14 (Nov 27 2026, Ryan: "all these need to be the green highlights"): was gold 0xf2c544.
+	const GOLD_OUTLINE = 0xa8da52;
+	const GOLD_OUTLINE_WIDTH = 3;
+
+	const contextApp = getContextApp();
+	// VA10: the AI art only counts once its texture is in. Until then the card shows the old
+	// jungle backdrop and sprite, so a slow link never opens on blank cards.
+	const baked = $derived(
+		!!offer.artBaked && !!contextApp.stateApp.loadedAssets?.[offer.backdrop[cut]],
+	);
+	const backdropKey = $derived(
+		baked || !offer.fallbackBackdrop ? offer.backdrop[cut] : offer.fallbackBackdrop[cut],
+	);
 
 	const B = BONUS_BUY;
 	const C = BONUS_BUY_COLOR;
@@ -157,8 +173,17 @@
 					)
 					.fill(0xffffff)}
 		/>
-		<Sprite key={offer.backdrop[cut]} />
-		<Container>
+		{#if baked}
+			<!-- Nov 21 AI art: 2x textures, the confirm cut is a 320x170 picture over the top of the card. -->
+			<Sprite
+				key={backdropKey}
+				width={L.width}
+				height={cut === 'confirm' ? 170 : L.height}
+			/>
+		{:else}
+			<Sprite key={backdropKey} />
+		{/if}
+		<Container visible={!baked}>
 			{#if artFade}
 				<BaseSprite isMask texture={artFade} width={L.width} height={L.art.fade!.height} />
 			{/if}
@@ -181,19 +206,44 @@
 		</Container>
 	</Container>
 
+	<!-- VA14 (Nov 27 2026, Ryan: "I should be able to select each of these by just clicking on
+	     them"): the whole card is a tap target, same action as its button. The slider, the pips
+	     and the button are drawn after it, so they keep their own presses. -->
+	{#if kind !== 'confirm'}
+		<Rectangle
+			x={0}
+			y={0}
+			width={L.width}
+			height={L.strip ? L.strip.y + L.strip.height : L.height}
+			backgroundColor={0x000000}
+			backgroundAlpha={0.001}
+			eventMode="static"
+			cursor="pointer"
+			onpointerdown={() => (faceDown = true)}
+			onpointerup={() => {
+				if (faceDown) onpress?.();
+				faceDown = false;
+			}}
+			onpointerupoutside={() => (faceDown = false)}
+		/>
+	{/if}
+
 	<Graphics
 		draw={(graphics) => {
-			for (const plate of plates) {
+			plates.forEach((plate, index) => {
+				// VA10 (Nov 21): the AI art face gets only a thin gold outline (no wood frame).
+				const gold = baked && index === 0;
+				const width = gold ? GOLD_OUTLINE_WIDTH : L.border;
 				graphics
 					.roundRect(
-						plate.x + L.border / 2,
-						plate.y + L.border / 2,
-						plate.width - L.border,
-						plate.height - L.border,
-						plate.radius - L.border / 2,
+						plate.x + width / 2,
+						plate.y + width / 2,
+						plate.width - width,
+						plate.height - width,
+						plate.radius - width / 2,
 					)
-					.stroke({ width: L.border, fill: border });
-			}
+					.stroke(gold ? { width, color: GOLD_OUTLINE } : { width, fill: border });
+			});
 		}}
 	/>
 

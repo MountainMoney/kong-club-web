@@ -13,9 +13,9 @@ intro_card.(webm|mp3)
   Edits  : trimmed to 0.5s; encoded Opus 96k / MP3.
 
 intro_click.(webm|mp3)
-  Source : Gaia's Grotto (Trifecta, our own game) live build sound sprite
-           sounds.opus, sprite "sfx_click" [0 ms - 238.667 ms]
-  Licence: first-party (Trifecta-owned asset)
-  Edits  : extracted from the sprite; encoded Opus 96k / MP3.
+  Source : ElevenLabs Sound Effects, generated for Kong Club (Nov 18 2026),
+           prompt "Single soft wooden button tap, short UI click" (sound-src/sfx_btn_general.mp3)
+  Licence: generated under the account's ElevenLabs plan
+  Edits  : trimmed to 0.15s, peak -1 dB; encoded Opus 96k / MP3.
 
 Particle sheet ../../sprites/intro/fx.(json|webp) is Gaia's Grotto's own intro fx sheet (first-party).

@@ -125,3 +125,28 @@ export const getSynchronizedSpinOptions = (): SpinOptions => ({
 	...getReelSpinOptions('fast'),
 	symbolFallInInterval: 0,
 });
+
+/**
+ * Pacing guide (Nov 22 2026): bonuses always start at normal speed; turbo is for grinding the
+ * base game. The player's speed comes back when the bonus ends. They can still change speed
+ * during the bonus; that choice then wins over the saved one.
+ */
+let speedBeforeBonus: SpinSpeedTier | null = null;
+
+export const forceNormalSpeedForBonus = () => {
+	if (speedBeforeBonus !== null || stateSpinSpeed.tier === 'normal') return;
+	speedBeforeBonus = stateSpinSpeed.tier;
+	stateSpinSpeed.tier = 'normal';
+	stateSpinSpeed.pendingTier = null;
+	syncSpinSpeedToBet();
+};
+
+export const restoreSpinSpeedAfterBonus = () => {
+	if (speedBeforeBonus === null) return;
+	const saved = speedBeforeBonus;
+	speedBeforeBonus = null;
+	// Only restore if the player left it on normal during the bonus.
+	if (stateSpinSpeed.tier !== 'normal') return;
+	stateSpinSpeed.tier = nearestAllowedSpinSpeedTier(saved);
+	syncSpinSpeedToBet();
+};

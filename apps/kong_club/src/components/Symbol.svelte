@@ -19,7 +19,7 @@
 	const symbolInfo = $derived(getSymbolInfo({ rawSymbol: props.rawSymbol, state: props.state }));
 	const isSprite = $derived(symbolInfo?.type === 'sprite');
 	const spineLoops = $derived(Boolean(symbolInfo && 'loop' in symbolInfo && symbolInfo.loop));
-	const coinSpine = $derived(symbolInfo?.type === 'spine' && symbolInfo.assetKey === 'coinMetal');
+	const coinSpine = $derived(Boolean(symbolInfo && 'coin' in symbolInfo && symbolInfo.coin));
 
 	// Looping spines (barrel) and one-shot coins must not hold the win/land handshake.
 	// The coin clip already finished on the static mount, so win/land resolves immediately.

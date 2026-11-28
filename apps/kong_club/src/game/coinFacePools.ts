@@ -18,6 +18,17 @@ export const COIN_FACE_VALUES = {
 	CG: [25, 50, 100, 250, 500, 1000],
 } as const;
 
+/**
+ * Math study (Ryan, Nov 19): coin games played in the base game (and Ante) use this cheaper
+ * set so they can be common and mostly small. A rare big base board and every bonus, buy,
+ * Feature and Trifecta use COIN_FACE_VALUES above. Books carry the face, so play needs no lookup.
+ */
+export const BASE_COIN_FACE_VALUES = {
+	CB: [0.1, 0.2, 0.3, 0.5],
+	CS: [0.2, 0.5, 1, 2],
+	CG: [0.5, 1, 2, 5, 10, 25],
+} as const;
+
 export type CoinFaceSymbol = keyof typeof COIN_FACE_VALUES;
 
 const MAX_FACE = 25000;
@@ -55,11 +66,11 @@ export const bookCoinKind = (
 
 const faceList = (values: readonly number[]) => values.map((value) => formatCoinFaceLabel(value)).join(', ');
 
-const poolSentence = (pool: typeof COIN_FACE_VALUES) =>
+const poolSentence = (pool: { CB: readonly number[]; CS: readonly number[]; CG: readonly number[] }) =>
 	`Bronze (CB) ${faceList(pool.CB)}; Silver (CS) ${faceList(pool.CS)}; Gold (CG) ${faceList(pool.CG)}`;
 
 /** Rules / paytable sentence. One table for every mode. */
 export const coinValueRulesSentence = (social: boolean): string => {
 	const stake = social ? 'play-amount' : 'bet';
-	return `Coin values are ${stake} multiples from fixed pools: ${poolSentence(COIN_FACE_VALUES)}.`;
+	return `Coin values are ${stake} multiples from fixed pools. In the base game: ${poolSentence(BASE_COIN_FACE_VALUES)}. In bonuses, buys and the occasional big base board: ${poolSentence(COIN_FACE_VALUES)}.`;
 };

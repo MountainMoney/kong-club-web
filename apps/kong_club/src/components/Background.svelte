@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { BlurFilter } from 'pixi.js';
 
 	import { Container, Rectangle, SpineProvider, SpineTrack, Sprite } from 'pixi-svelte';
 
@@ -11,6 +12,8 @@
 	import { getContext } from '../game/context';
 	import { getBackgroundLook } from '../game/fxLab.svelte';
 	import { stateGame } from '../game/stateGame.svelte';
+	import { stateBgArt } from '../game/cardArt.svelte';
+	import BackgroundSway from './BackgroundSway.svelte';
 
 	import { stateBonusIntro } from '../game/bonusIntroPresentation.svelte';
 	import { hasLoadedAssetTexture } from '../game/introAssets';
@@ -66,9 +69,10 @@
 		};
 	});
 
-	const superBgReady = $derived(
-		hasLoadedAssetTexture(context.stateApp.loadedAssets, 'jungleSuperBackground'),
-	);
+	/** Nov 27 2026: one flat picture per mood in the artist's style (dev panel: Background). */
+	const newArt = $derived(stateBgArt.set !== 'old');
+	const superKey = $derived(newArt ? 'kcBgParty' : 'jungleSuperBackground');
+	const superBgReady = $derived(hasLoadedAssetTexture(context.stateApp.loadedAssets, superKey));
 	const superBgAlpha = $derived(
 		superBgReady ? stateBonusIntro.backgroundBlend : 0,
 	);
@@ -124,6 +128,13 @@
 		),
 	);
 
+
+	/**
+	 * VA14 (Nov 27 2026, Ryan: "the background should have maybe a little bit of blur"): the sky,
+	 * forest, trees and bushes sit behind a light blur so the board reads in front. The stump stays
+	 * sharp because the mascot stands on it.
+	 */
+	const softBlur = [new BlurFilter({ strength: 2.2, quality: 3 })];
 </script>
 
 
@@ -133,7 +144,15 @@
 
 
 <FadeContainer show={showBaseBackground} duration={SECOND} zIndex={-2}>
-	{#if altKeys}
+	{#if newArt}
+		{#key look}
+			<BackgroundSway
+				key={look === 'sunny' ? 'kcBgSunset' : look === 'midnight' ? 'kcBgMidnight' : 'kcBgDay'}
+				{cover}
+			/>
+		{/key}
+	{:else if altKeys}
+		<Container filters={softBlur}>
 		<Sprite key={altKeys.sky} {...backgroundProps} />
 		<Sprite key={altKeys.back} {...backgroundProps} />
 		{#if bonusSpinesReady}
@@ -169,8 +188,10 @@
 				</SpineProvider>
 			{/if}
 		{/if}
+		</Container>
 		<Sprite key={altKeys.stump} {...backgroundProps} />
 	{:else}
+		<Container filters={softBlur}>
 		<Sprite key="jungleSky" {...backgroundProps} />
 		<Sprite key="jungleBackground" {...backgroundProps} />
 		{#if treesReady}
@@ -183,6 +204,7 @@
 				<SpineTrack trackIndex={0} animationName="Shrubbery" loop />
 			</SpineProvider>
 		{/if}
+		</Container>
 		{#if stumpReady}
 			<Sprite key="jungleStump" {...backgroundProps} />
 		{/if}
@@ -190,5 +212,9 @@
 </FadeContainer>
 
 {#if superBgAlpha > 0.01}
-	<Sprite key="jungleSuperBackground" {...superProps} alpha={superBgAlpha} zIndex={-1} />
+	{#if newArt}
+		<BackgroundSway key="kcBgParty" {cover} alpha={superBgAlpha} zIndex={-1} />
+	{:else}
+		<Sprite key="jungleSuperBackground" {...superProps} alpha={superBgAlpha} zIndex={-1} />
+	{/if}
 {/if}

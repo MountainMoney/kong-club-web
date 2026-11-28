@@ -13,7 +13,7 @@ import type { BookEventOfType } from './typesBookEvent';
  * and every remaining bonus event up to `freeSpinEnd` is fast-forwarded (state only, no
  * presentation), so the next thing shown is the TOTAL WIN screen with the final amount.
  */
-export const stateBonusSkip = $state({ requested: false });
+export const stateBonusSkip = $state({ requested: false, skippedToTotal: false });
 
 export const requestBonusSkip = () => {
 	if (stateGame.gameType !== 'freegame') return false;
@@ -53,6 +53,8 @@ export const applyFastForwardedBonusEvent = (bookEvent: AnyBookEvent) => {
 export const finishBonusSkip = () => {
 	if (!stateBonusSkip.requested) return;
 	stateBonusSkip.requested = false;
+	// VA9 (Nov 19): a skipped bonus shows TOTAL WIN with the final amount, no count-up.
+	stateBonusSkip.skippedToTotal = true;
 	stateSpinSkip.forceSkip = false;
 	eventEmitter.broadcast({ type: 'coinFeatureClear' });
 	eventEmitter.broadcast({ type: 'paylineWinHide' });
