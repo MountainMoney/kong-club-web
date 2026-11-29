@@ -94,24 +94,19 @@
 
 	/**
 	 * VA14 (Nov 27 2026, Ryan: "the plus two free spins needs to look more smooth"): a label
-	 * ("+2 FREE SPINS") fades and eases in from slightly small, drifts up a little while it
-	 * holds, and fades out slowly. Win amounts keep their quick pop.
+	 * ("+2 FREE SPINS") fades and eases in from slightly small, holds still, and fades out
+	 * slowly (no drift: he asked for smoother, not for movement). Win amounts keep their quick pop.
 	 */
 	const isLabel = Boolean(props.win.label);
 	const LABEL_IN_MS = 320;
 	const LABEL_OUT_MS = 420;
 	const labelAlpha = new Tween(isLabel ? 0 : 1);
-	const labelRise = new Tween(0);
 
 	onMount(async () => {
 		const speed = stateBetDerived.timeScale();
 		if (isLabel) {
 			scale.set(0.9, { duration: 0 });
 			void labelAlpha.set(1, { duration: LABEL_IN_MS / speed, easing: cubicOut });
-			void labelRise.set(-SYMBOL_SIZE * 0.18, {
-				duration: (LABEL_IN_MS + CLUSTER_WIN_HOLD_MS + LABEL_OUT_MS) / speed,
-				easing: cubicOut,
-			});
 			await scale.set(1, { duration: LABEL_IN_MS / speed, easing: cubicOut });
 			await waitForTimeout(CLUSTER_WIN_HOLD_MS / speed);
 			show = false;
@@ -164,7 +159,7 @@
 
 >
 
-	<Container {x} y={y + labelRise.current} scale={scale.current} alpha={labelAlpha.current}>
+	<Container {x} {y} scale={scale.current} alpha={labelAlpha.current}>
 
 		<Text
 

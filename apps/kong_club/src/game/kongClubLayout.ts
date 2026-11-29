@@ -106,7 +106,9 @@ const landscapeFitBand = (main: {
 	return { top: toMain(gap), bottom: toMain(barTop + 14 * (canvasH / 1080)) };
 };
 
-const PORTRAIT_GRID_W_RATIO = 0.84;
+// VA14 phone check (Nov 28 2026; Ryan: "Fix both"): the artist's frame is wider than the old one
+// (posts, vines and leaves reach about 1.3x the grid), so 0.84 cut its left and right edges off.
+const PORTRAIT_GRID_W_RATIO = 0.75;
 
 export const getMonkeyBoardLayout = (
 	_layoutType: LayoutMode,

@@ -5,12 +5,6 @@
 	 * Shown with `?debug=true` in local / dev builds only (never in the Stake build).
 	 */
 	import {
-		ANTICIPATION_STYLES,
-		previewAnticipationStyle,
-		setAnticipationStyle,
-		stateAnticipationFx,
-	} from '../game/anticipationFx.svelte';
-	import {
 		BONUS_ART_SETS,
 		CARD_ART_SETS,
 		setCardArt,
@@ -57,24 +51,8 @@
 		</header>
 
 		<section>
-			<h4>Anticipation look</h4>
-			<p>Preview shows it on the last two reels. Click "Use" to keep it for real spins.</p>
-			{#each ANTICIPATION_STYLES as style (style.id)}
-				<div class="row" class:picked={stateAnticipationFx.style === style.id}>
-					<div class="row__text">
-						<b>{style.label}</b>
-						<span>{style.blurb}</span>
-					</div>
-					<button type="button" onclick={() => previewAnticipationStyle(style.id)}>Preview</button>
-					<button
-						type="button"
-						class:primary={stateAnticipationFx.style === style.id}
-						onclick={() => setAnticipationStyle(style.id)}
-					>
-						{stateAnticipationFx.style === style.id ? 'In use' : 'Use'}
-					</button>
-				</div>
-			{/each}
+			<h4>Anticipation</h4>
+			<p>Ryan picked "Nothing extra" (Nov 28): no effect, the waiting reels land one symbol at a time.</p>
 			<button type="button" class="wide" onclick={() => previewForceAnticipationSpin()}>
 				Real tease spin (2+ scatters)
 			</button>

@@ -54,7 +54,7 @@
 	/**
 	 * Nov 27 2026 (Ryan: "Toucan animation"): the artist's pack has no toucan Spine, so the still
 	 * picture gets the same two moves the artist gave every other symbol, read from their Spine
-	 * keys: `landing` (squash and bounce, 0.53 s) and `activation` (hop, pulse, small tilt, 0.97 s).
+	 * keys: `landing` (squash and bounce, 0.53 s) and `activation` (hop, pulse, small tilt, 0.97 s). No glow: Ryan did not ask for one.
 	 * Times in seconds; offsets are a share of the picture height, down is positive.
 	 */
 	type Key = [time: number, value: number];
@@ -65,7 +65,6 @@
 			sy: [[0, 1.073], [0.13, 0.903], [0.33, 1]] as Key[],
 			dy: [[0, -0.037], [0.2, 0.057], [0.53, 0]] as Key[],
 			rot: [[0, 0]] as Key[],
-			glow: [[0, 0]] as Key[],
 		},
 		win: {
 			seconds: 0.97,
@@ -73,7 +72,6 @@
 			sy: [[0, 1], [0.17, 1.05], [0.53, 0.95], [0.87, 1]] as Key[],
 			dy: [[0, 0], [0.17, -0.1], [0.77, 0]] as Key[],
 			rot: [[0, 0], [0.3, 2.45], [0.63, -0.92], [0.97, 0]] as Key[],
-			glow: [[0, 0], [0.27, 1.7], [0.97, 0]] as Key[],
 		},
 	};
 	const at = (keys: Key[], t: number) => {
@@ -109,19 +107,14 @@
 			const t = (performance.now() - start) / 1000;
 			if (t >= clip.seconds) {
 				move = REST;
-				winGlow.outerStrength = 0;
 				props.oncomplete?.();
 				return;
 			}
 			move = { sx: at(clip.sx, t), sy: at(clip.sy, t), dy: at(clip.dy, t), rot: at(clip.rot, t) };
-			winGlow.outerStrength = at(clip.glow, t);
 			raf = requestAnimationFrame(tick);
 		};
 		tick();
-		return () => {
-			cancelAnimationFrame(raf);
-			winGlow.outerStrength = 0;
-		};
+		return () => cancelAnimationFrame(raf);
 	});
 
 	const anchorY = $derived(

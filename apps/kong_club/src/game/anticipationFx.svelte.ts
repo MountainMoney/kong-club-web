@@ -4,36 +4,23 @@
  * separate dev panel." Ryan picks the anticipation look from the dev panel; the pick is kept
  * per browser until a final one is locked in as the default.
  */
-export type AnticipationStyle = 'vines' | 'bandit' | 'goldBeam' | 'spotlight' | 'embers' | 'rings' | 'classic';
+export type AnticipationStyle =
+	| 'vines' | 'bandit' | 'goldBeam' | 'spotlight' | 'embers' | 'rings' | 'classic';
 
 export const ANTICIPATION_STYLES: Array<{ id: AnticipationStyle; label: string; blurb: string }> = [
-	// VA11/VA12 (Nov 22, law): copy Le Bandit. Its tease has no glow at all: the waiting columns
-	// fill one symbol at a time (see SPIN_OPTIONS_ANTICIPATED). The older looks stay for comparing.
-	// VA14 (Nov 27 2026, Ryan: "these vines need to go, we need to redo that"): the VA13
-	// "Vines light up" look is out of the list. Spotlight stands in until a new own look is agreed.
-	{ id: 'bandit', label: 'Le Bandit (no glow)', blurb: 'No overlay. Waiting reels fill one symbol at a time.' },
-	{ id: 'goldBeam', label: 'Gold beam', blurb: 'Light column on the waiting reel, rising sparkles.' },
-	{ id: 'spotlight', label: 'Spotlight', blurb: 'Rest of the board dims, the waiting reel glows.' },
-	{ id: 'embers', label: 'Embers', blurb: 'Warm column with embers rising off the bottom.' },
-	{ id: 'rings', label: 'Shock rings', blurb: 'Gold rings pulse out of every waiting cell.' },
-	{ id: 'classic', label: 'Classic (old)', blurb: 'The thin gold cell outlines it had before.' },
+	// VA14 (Nov 28 2026). Ryan: "these vines need to go, we need to redo that"; shown three plain
+	// options in real play he picked "Nothing extra". The other two options and the dev-panel
+	// picker are removed. This is the only look: no overlay, the waiting reels land one symbol
+	// at a time.
+	{ id: 'bandit', label: 'Nothing extra', blurb: 'No effect. The waiting reels land one symbol at a time.' },
 ];
 
-export const DEFAULT_ANTICIPATION_STYLE: AnticipationStyle = 'spotlight';
+export const DEFAULT_ANTICIPATION_STYLE: AnticipationStyle = 'bandit';
 // New key (Nov 27) so an old saved pick (the vines) doesn't hide the new default.
-const STORAGE_KEY = 'kc-anticipation-style-4';
+const STORAGE_KEY = 'kc-anticipation-style-6';
 
-const readStored = (): AnticipationStyle => {
-	try {
-		const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-		if (raw && ANTICIPATION_STYLES.some((style) => style.id === raw)) {
-			return raw as AnticipationStyle;
-		}
-	} catch {
-		// Storage blocked: fall back to the default.
-	}
-	return DEFAULT_ANTICIPATION_STYLE;
-};
+// The look is fixed now; an old saved pick from the picker is ignored.
+const readStored = (): AnticipationStyle => DEFAULT_ANTICIPATION_STYLE;
 
 export const stateAnticipationFx = $state({
 	style: readStored(),

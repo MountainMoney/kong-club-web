@@ -111,6 +111,15 @@
 		fill,
 	});
 
+	/**
+	 * VA14 phone check (Nov 28 2026; Ryan: "Fix both"): on phones BALANCE / WIN / BET sit straight
+	 * on the grass with no panel behind them, and the grey labels were nearly invisible. On the
+	 * phone layout the readout text gets a dark outline. Desktop is unchanged.
+	 */
+	const readoutOutline = $derived(
+		compact ? { stroke: { color: 0x000000, width: 4, join: 'round' as const } } : {},
+	);
+
 	const bets = $derived([...stateConfig.betAmountOptions].sort((a, b) => a - b));
 	const betIndex = $derived(bets.indexOf(stateBet.betAmount));
 	const balanceText = $derived(formatMoney(stateBet.balanceAmount, 'balance'));
@@ -224,14 +233,14 @@
 		{x}
 		y={m.label.y}
 		anchor={{ x: anchorX, y: 0.5 }}
-		style={font(m.label.size, labelFill)}
+		style={{ ...font(m.label.size, labelFill), ...readoutOutline }}
 	/>
 	<Text
 		text={value}
 		{x}
 		y={m.value.y}
 		anchor={{ x: anchorX, y: 0.5 }}
-		style={font(m.value.size, UI_COLOR.value)}
+		style={{ ...font(m.value.size, UI_COLOR.value), ...readoutOutline }}
 	/>
 {/snippet}
 
