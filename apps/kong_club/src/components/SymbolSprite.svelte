@@ -95,7 +95,8 @@
 	$effect(() => {
 		const state = props.state;
 		props.symbolInfo.assetKey;
-		const clip = animated && (state === 'land' || state === 'win') ? TOUCAN_MOVES[state] : null;
+		// VA15: no squish on landing (Ryan); the toucan only moves when it triggers the bonus.
+		const clip = animated && state === 'win' ? TOUCAN_MOVES.win : null;
 		if (!clip) {
 			move = REST;
 			queueMicrotask(() => props.oncomplete?.());

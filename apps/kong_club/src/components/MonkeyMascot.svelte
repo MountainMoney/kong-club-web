@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { SpineProvider, SpineTrack, Sprite } from 'pixi-svelte';
 
 	import { getContext } from '../game/context';
@@ -55,10 +55,14 @@
 	let scatterLands = 0;
 	let bonusJustTriggered = false;
 	let idleTimer: ReturnType<typeof setTimeout> | undefined;
-	const react = (name: 'celebration' | 'angry' | 'bananaphone') => {
-		if (liveClip === name) liveClip = 'idle';
-		queueMicrotask(() => (liveClip = name));
-	};
+	// Nov 29 2026 (Ryan: "the count-up has broke the game"): this used to read and write `liveClip`
+	// inside the big-win watcher below, so the watcher re-ran itself forever and froze the page the
+	// moment a BIG WIN tier showed. `untrack` keeps the watcher from depending on `liveClip`.
+	const react = (name: 'celebration' | 'angry' | 'bananaphone') =>
+		untrack(() => {
+			if (liveClip === name) liveClip = 'idle';
+			queueMicrotask(() => (liveClip = name));
+		});
 	const armIdlePhone = () => {
 		clearTimeout(idleTimer);
 		idleTimer = setTimeout(() => {
@@ -128,6 +132,8 @@
 		// Dev only: lets a console probe walk the scene (used to hunt symbols that blink out).
 		if (import.meta.env.DEV) {
 			(window as unknown as { __kcApp?: unknown }).__kcApp = context.stateApp.pixiApplication;
+			// Loads the dev test hooks (window.__kcPlayBook) without the dev panel being open.
+			void import('../game/fxLabPreview');
 		}
 		if (ticker) ticker.maxFPS = FOOTBALL_PERFORMANCE.maxFps;
 		return () => clearTimeout(idleTimer);

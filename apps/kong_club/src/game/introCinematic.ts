@@ -119,7 +119,9 @@ export const CARDS = {
 	textDelayMs: 90,
 	textMs: 300,
 	textRise: 16,
-	sway: { radians: 0.008, periodMs: 3100 },
+	// VA15 (Nov 29 2026, Ryan: "Don't like how these sway ... looks like he's popping out, doesn't
+	// make sense if he's swaying"): the card pictures hold still (radians 0).
+	sway: { radians: 0, periodMs: 3100 },
 	thud: { amount: 6, periodMs: 120, decayMs: 70 },
 	signThud: 0.6,
 	dust: {

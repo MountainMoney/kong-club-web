@@ -403,3 +403,9 @@ export const previewForceMysteryBook = () =>
 		},
 		sticky,
 	);
+
+// Dev only: lets a full-speed test start any round by mode and book number
+// (used to reproduce Ryan's "the count-up has broke the game", Nov 29 2026).
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+	(window as unknown as { __kcPlayBook?: typeof forceBookAndSpin }).__kcPlayBook = forceBookAndSpin;
+}

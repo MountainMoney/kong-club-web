@@ -109,6 +109,9 @@
 
 	const startLandSquash = () => {
 		stopLandSquash();
+		// VA15 (Nov 29 2026, Ryan: "we have the squish animation playing even though everything has a
+		// tumble animation of its own"): no squish on landing, for any symbol.
+		return;
 		// Keep turbo / skip snappy; A4's 500 ms spring is the normal-speed land.
 		if (stateSpinSkip.forceSkip || isTurboSpinHeld()) {
 			return;

@@ -37,7 +37,8 @@ export const CLUSTER_CONNECT_STAGGER_MS = CLUSTER_WIN_POP_MS + CLUSTER_WIN_HOLD_
 /** Bonus triggered: the scatters animate and the board holds before the intro starts. */
 export const BONUS_TRIGGER_HOLD_MS = [1250, 750] as const;
 /** "+N FREE SPINS" stays up this long before play goes on. */
-export const EXTRA_SPINS_HOLD_MS = [820, 380] as const;
+// VA15: the banner takes 1.76 s (open 200, in 300, hold 800, out 280, close 180); play waits for it.
+export const EXTRA_SPINS_HOLD_MS = [1760, 900] as const;
 /** A breath between free spins, slower than the base game's rhythm on purpose. */
 export const BETWEEN_FREE_SPINS_MS = [450, 200] as const;
 

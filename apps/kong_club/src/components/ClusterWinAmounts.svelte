@@ -12,6 +12,7 @@
 	import { SECOND } from 'constants-shared/time';
 
 	import BoardContainer from './BoardContainer.svelte';
+	import FreeSpinsBanner from './FreeSpinsBanner.svelte';
 	import { zIndexes } from '../game/constants';
 	import { getContext } from '../game/context';
 
@@ -41,6 +42,11 @@
 
 <BoardContainer zIndex={zIndexes.paylineWin}>
 	{#each wins as win, index (`${win.reel}:${win.row}:${index}`)}
-		<ClusterWinAmount {win} />
+		{#if win.label}
+			<!-- VA15: a text line ("+2 FREE SPINS") shows as the banner, not as a floating amount. -->
+			<FreeSpinsBanner text={win.label} oncomplete={win.oncomplete} />
+		{:else}
+			<ClusterWinAmount {win} />
+		{/if}
 	{/each}
 </BoardContainer>

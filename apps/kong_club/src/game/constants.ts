@@ -290,7 +290,10 @@ const createKcSymbol = (assetKey: string, fitKey: string, size = REEL_SYMBOL_SIZ
 		postWinStatic: held,
 		static: held,
 		spin: held,
-		land: { ...base, animationName: 'landing', animationEnd: KC_LANDING_SECONDS },
+		// VA15 (Nov 29 2026, Ryan: "I don't think we need to squish because there's an actual falling
+		// animation ... it does the squish but then it sets them all and they all blink"): no landing
+		// clip. A symbol falls in and stops, held still.
+		land: held,
 	};
 };
 

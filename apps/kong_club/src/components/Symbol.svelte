@@ -26,7 +26,10 @@
 	$effect(() => {
 		const state = props.state;
 		const coinHandshake = coinSpine && (state === 'win' || state === 'land');
-		if (!spineLoops && !coinHandshake) return;
+		// VA15: no landing clip plays any more, so a landing resolves at once for every held symbol.
+		const heldLanding =
+			state === 'land' && Boolean(symbolInfo && 'hold' in symbolInfo && symbolInfo.hold);
+		if (!spineLoops && !coinHandshake && !heldLanding) return;
 		queueMicrotask(() => props.oncomplete?.());
 	});
 </script>

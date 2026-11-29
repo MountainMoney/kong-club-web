@@ -67,35 +67,9 @@
 	/** Tumble clock per speed tier (normal, turbo, super turbo). */
 	const tumbleClock = () => (isSuperTurbo() ? 6 : isTurboOrFaster() ? 3 : 1.75);
 
-	const playImpactSquish = (tumbleSymbol: TumbleSymbolState) => {
-		void (async () => {
-			await Promise.all([
-				tumbleSymbol.symbolScaleX.set(1.07, { duration: 36, easing: cubicOut }),
-				tumbleSymbol.symbolScaleY.set(0.92, { duration: 36, easing: cubicOut }),
-			]);
-			await Promise.all([
-				tumbleSymbol.symbolScaleX.set(1, { duration: 90, easing: cubicOut }),
-				tumbleSymbol.symbolScaleY.set(1, { duration: 90, easing: cubicOut }),
-			]);
-			if (
-				!isPremiumSymbolName(tumbleSymbol.rawSymbol.name) ||
-				stateSpinSkip.forceSkip ||
-				isTurboOrFaster()
-			) {
-				return;
-			}
-			const peak = 1 + PREMIUM_LAND_BREATHE_PEAK;
-			const half = Math.round(PREMIUM_LAND_BREATHE_MS / 2);
-			await Promise.all([
-				tumbleSymbol.symbolScaleX.set(peak, { duration: half, easing: sineOut }),
-				tumbleSymbol.symbolScaleY.set(peak, { duration: half, easing: sineOut }),
-			]);
-			await Promise.all([
-				tumbleSymbol.symbolScaleX.set(1, { duration: half, easing: sineInOut }),
-				tumbleSymbol.symbolScaleY.set(1, { duration: half, easing: sineInOut }),
-			]);
-		})();
-	};
+	// VA15 (Nov 29 2026, Ryan: "I don't think we need to squish because there's an actual falling
+	// animation"): no squish and no after-pulse when a refill symbol lands. The fall keeps its own bounce.
+	const playImpactSquish = (_tumbleSymbol: TumbleSymbolState) => {};
 
 	type TumbleSymbolState = TumbleSymbol;
 

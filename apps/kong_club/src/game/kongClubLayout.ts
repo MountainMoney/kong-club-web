@@ -308,7 +308,7 @@ export const PROGRESS_BAR_CANVAS = { w: 1564, h: 1194 } as const;
  * vines are"): the bar sits inside the vine loop on top of the frame (track 322,113 950x26),
  * not on the wooden beam. Built by kc-art-gen/build_bar_rail.py from the pack's two strips.
  */
-export const PROGRESS_BAR_FILL_RECT = { x: 325, y: 116, w: 944, h: 20 } as const;
+export const PROGRESS_BAR_FILL_RECT = { x: 298, y: 110, w: 990, h: 32 } as const; // VA15: square, the artist strip as drawn
 
 /** Top-slot meter — board-local, same transform as wood/vines. */
 export const MONKEY_PROGRESS_BAR = {
