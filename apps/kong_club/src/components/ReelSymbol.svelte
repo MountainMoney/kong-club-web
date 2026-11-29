@@ -1,3 +1,19 @@
+<script lang="ts" module>
+	import { SvelteMap } from 'svelte/reactivity';
+
+	/**
+	 * VA14 (Nov 28 2026, Ryan: "the appearing and disappearing bug is still there"). The board is
+	 * drawn twice (a still layer and an animating layer), so every symbol has TWO copies of this
+	 * component. Each copy used to keep its own "landing clip is playing" flag. The animating
+	 * copy cleared its flag when the clip ended, but the still copy only learned that from its
+	 * 250 ms safety timer, so for a quarter of a second neither layer drew the symbol (measured:
+	 * 14 frames with no symbol after every landing). The flag is now shared by both copies,
+	 * keyed by the reel symbol, so the still copy shows the symbol the moment the clip ends.
+	 */
+	const artLandings = new SvelteMap<object, number>();
+	let artLandingSeq = 0;
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Tween } from 'svelte/motion';
@@ -65,14 +81,14 @@
 	 * Nov 28 2026 art pack: symbols with a `landing` clip play it when they reach their cell,
 	 * in place of the code squash below (both together read as a double bounce).
 	 */
-	let artLanding = $state(false);
+	const artLanding = $derived(artLandings.has(props.reelSymbol));
 	let artLandingTimer: ReturnType<typeof setTimeout> | undefined;
 	const hasArtLanding = $derived(
 		'animationEnd' in getSymbolInfo({ rawSymbol: props.reelSymbol.rawSymbol, state: 'land' }),
 	);
 	const stopArtLanding = () => {
 		clearTimeout(artLandingTimer);
-		artLanding = false;
+		artLandings.delete(props.reelSymbol);
 	};
 	/** State the art is drawn in: the reel's own state, or `land` while the landing clip plays. */
 	const drawState = $derived(
@@ -99,9 +115,14 @@
 		}
 		if (hasArtLanding) {
 			stopArtLanding();
-			artLanding = true;
-			// Safety net: the clip's own `complete` normally ends it.
-			artLandingTimer = setTimeout(stopArtLanding, KC_LANDING_SECONDS * 1000 + 250);
+			const token = (artLandingSeq += 1);
+			const symbol = props.reelSymbol;
+			artLandings.set(symbol, token);
+			// Safety net: the clip's own `complete` normally ends it. Only this landing is ended
+			// (the other layer's copy may have started a newer one on the same symbol).
+			artLandingTimer = setTimeout(() => {
+				if (artLandings.get(symbol) === token) artLandings.delete(symbol);
+			}, KC_LANDING_SECONDS * 1000 + 250);
 			return;
 		}
 		const start = performance.now();
@@ -129,6 +150,7 @@
 	onMount(() => () => {
 		cancelAnimationFrame(landSquashRaf);
 		clearTimeout(artLandingTimer);
+		artLandings.delete(props.reelSymbol);
 	});
 	/**
 	 * VA14 (Nov 27 2026, Ryan: "the symbols are flashing"): the board used to snap dark the
